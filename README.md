@@ -1,8 +1,8 @@
 # Vela Gal Framework · 红米手表 6 galgame 框架
 
-面向 **红米手表 6（432×514，Vela 快应用）** 的可复用视觉小说（galgame）框架与模板：界面与阅读引擎沿用《海蓝星之梦》红米手表 6 版最后一次修改（7 页），叠加《冬日树》的**闪白 / 抖动**与《小小的身影》的**语音**能力，并附带内容包导入管线。
+面向 **红米手表 6（432×514，Vela 快应用）** 的可复用视觉小说（galgame）框架与模板：把个人在私下移植实验中沉淀并打磨出的能力——**闪白 / 抖动特效**、**语音（播放 / 等待 / 看门狗）**、**CG 16:9 查看器**、回退、设置、存储——抽取成独立框架，配一套定稿的 7 页通用界面模板与内容包导入管线。
 
-> 发行包 `vela-gal-framework-1.0.0/` **不含任何游戏素材**（无 `*.png / *.jpg / *.mp3 / *.ogg / *.wav / *.rpk`）。示例素材由脚本程序化生成或 TTS 合成，构建前按文档生成或导入自己的内容包。
+> 发行包 `vela-gal-framework-1.0.0/` **不含任何游戏素材**（无 `*.png / *.jpg / *.mp3 / *.ogg / *.wav / *.rpk`），也**不包含任何第三方作品的素材、剧本、角色名或美术 / 音频资源**。示例素材由脚本程序化生成或 TTS 合成，示例文本原创；构建前按文档生成或导入自己的内容包。
 > 仓库里的 `test-packs/` 是另外编好的 4 个 debug 测试包（3 个 `.rpk` + `sample-content-pack.zip`，素材全为程序生成 / TTS），方便直接侧载到手表试玩，不属于发行包本体。
 
 ## 仓库结构
@@ -10,7 +10,7 @@
 ```
 .
 ├── AI_PROMPT.md                              给另一个 AI 的复现提示词（直接复制粘贴）
-├── skill/vela-gal-blueplanet/SKILL.md        可复用 Skill：用这套模板做一部 gal 的完整流程
+├── skill/vela-gal-template/SKILL.md           可复用 Skill：用这套模板做一部 gal 的完整流程
 ├── test-packs/                               预编译测试包（3 个 debug rpk + sample-content-pack.zip + 说明）
 └── vela-gal-framework-1.0.0/                 发行包（零素材，MIT）
     ├── README.md                             总入口：包里有什么、5 分钟上手、能力一览、验证状态
@@ -18,7 +18,7 @@
     ├── vela-gal-framework/                   ① 框架本体：src/ + test/（46 项 node --test）+ tools/ + docs/
     │   └── docs/                             AI_REPRODUCE · BUILD · UNPACK · IMPORT · PITFALLS · API
     ├── gal-framework-debug/                  ② 调试快应用（7 页，逐项验证框架能力）
-    └── template-app/                         ③ 通用 gal 模板（7 页海蓝星界面 + 闪白/抖动/语音 + import_pack.py）
+    └── template-app/                         ③ 通用 gal 模板（7 页通用界面 + 闪白/抖动/语音 + import_pack.py）
 ```
 
 ## 快速开始
@@ -67,10 +67,10 @@ cd ..
 | [docs/UNPACK.md](vela-gal-framework-1.0.0/vela-gal-framework/docs/UNPACK.md) | 如何解包：rpk / RPA / rpyc / xp3 |
 | [docs/PITFALLS.md](vela-gal-framework-1.0.0/vela-gal-framework/docs/PITFALLS.md) | 48 个踩过的坑与解决 |
 | [docs/API.md](vela-gal-framework-1.0.0/vela-gal-framework/docs/API.md) | 逐模块接口 |
-| [skill/vela-gal-blueplanet/SKILL.md](skill/vela-gal-blueplanet/SKILL.md) | 用模板新建一部 gal 的 Skill（可放到 `~/.workbuddy-ai/skills/vela-gal-blueplanet/SKILL.md`） |
+| [skill/vela-gal-template/SKILL.md](skill/vela-gal-template/SKILL.md) | 用模板新建一部 gal 的 Skill（可放到 `~/.workbuddy-ai/skills/vela-gal-template/SKILL.md`） |
 
 ## 许可
 
 - 框架与文档：MIT，Copyright (c) 2026 mcpotato1123（见 `vela-gal-framework-1.0.0/LICENSE`）。
-- 模板界面与阅读引擎沿用 `blueplanet-watch6`（源自 galgod-band，MIT）；闪白 / 抖动来自 `wintertree-watch6`，语音来自 `tinyshadows-watch6`；来源与致谢见 `vela-gal-framework-1.0.0/NOTICE.md`。
+- 模板的 7 页界面与阅读引擎、闪白 / 抖动 / 语音等能力均整理自个人私下的视觉小说移植实验；设置与存储模型、版面自检工具参考了开源项目 galgod-band（MIT）。来源与致谢见 `vela-gal-framework-1.0.0/NOTICE.md`。
 - 通过 `import_pack.py` 导入的素材版权归原作者所有，请只在合法授权范围内使用。

@@ -59,7 +59,7 @@
 ### 10. 抖动会露黑边；文字层不要跟着抖
 - **现象**：抖到 ±4~6px 时屏幕边缘露出底色；如果整个根容器一起抖，对话框和按钮也在晃，很晕。
 - **解决**：把画面层（背景 / 立绘 / CG）整体放进一个比屏幕大一圈的容器，外层再用 `overflow: hidden` 的屏幕大小容器裁掉多余部分，只对画面层做逐帧位移：
-  - 模板工程（海蓝星版）：`.viewport`（432×514 `overflow: hidden`）> `.scene`（440×522，基址 `left/top = -4,-4`），`onShift` 写 `fxX = -4 + x`、`fxY = -4 + y`；背景 `.bg` 440×522，CG `.cgwide` 928×522（`left: -244; top: 0`，16:9 按 514 高居中裁切）；立绘 / 机器人 / 头像坐标各 +4 抵消 `-4` 基址（`.spclip`、`.sph-c`、`.sp-b/.sp-d/.sp-i/.sp-j`）。对话框、HUD、选项、菜单**不动**。
+  - 模板工程（7 页版）：`.viewport`（432×514 `overflow: hidden`）> `.scene`（440×522，基址 `left/top = -4,-4`），`onShift` 写 `fxX = -4 + x`、`fxY = -4 + y`；背景 `.bg` 440×522，CG `.cgwide` 928×522（`left: -244; top: 0`，16:9 按 514 高居中裁切）；立绘 / 机器人 / 头像坐标各 +4 抵消 `-4` 基址（`.spclip`、`.sph-c`、`.sp-b/.sp-d/.sp-i/.sp-j`）。对话框、HUD、选项、菜单**不动**。
   - 调试台：`.bg` 是 440×522 / -4（历史值），与模板同口径；旧模板的 `444×528 / -6` 已不再使用，不要混用。
 - `[代码]` `game.ux` 的 `onShift` 回调、`.viewport` / `.scene` 样式；`import_pack.py` 的背景裁切是屏幕尺寸 432×514，`.bg` 的 440×522 是显示层放大，两者不冲突。
 
@@ -142,7 +142,7 @@
 ### 27. 框架模块不会单独成为 rpk 条目
 - **现象**：解包 rpk 找不到 `framework/fx.js` 之类的独立文件，以为框架没打进去。
 - **原因**：webpack 把 ESM 源码内联进引用它的页面 bundle。
-- **解决**：核对时解压页面 JS 查框架标记字符串：模板（海蓝星版）`game.js` 含 `createFxController / createVoiceController`，`settings.js` 含 `normalizeSettings`（CG 查看器是海蓝星页面自带实现，不查 `createCgViewport`）；调试台另查 `flash.js / shake.js / rollback.js / voice.js / cg.js` 里的 `createFxController / createRollbackHistory / createVoiceController / createCgViewport / createIdleWatcher`。
+- **解决**：核对时解压页面 JS 查框架标记字符串：模板（7 页版）`game.js` 含 `createFxController / createVoiceController`，`settings.js` 含 `normalizeSettings`（CG 查看器是模板页面自带实现，不查 `createCgViewport`）；调试台另查 `flash.js / shake.js / rollback.js / voice.js / cg.js` 里的 `createFxController / createRollbackHistory / createVoiceController / createCgViewport / createIdleWatcher`。
 - `[代码]` `tools/build.js` 的 `readEntry` + `marks`。
 
 ### 28. `manifest.json` 的路由 / features / 页面必须齐全
@@ -213,7 +213,7 @@
 - **解决**：校验改为同时读 `about.ux` 与 `credits.js`（starport），模板工程读 `credits.js` 里的 `模板 v<versionName>`；升级 `manifest.json` 的 `versionName` 时同步改 `credits.js` 最后一行。
 
 ### 40. 背景尺寸与抖动基址必须三处一致
-- 模板（海蓝星版）：`import_pack.py` 的背景裁切是屏幕尺寸 `432×514`；`game.ux` 的 `.scene` 是 `440×522`、`left/top: -4`，`onShift` 写 `-4 + x / -4 + y`，`.bg` 铺满 `.scene`（440×522），`.cgwide` 928×522（`left: -244`）。立绘 / 机器人 / 头像坐标里的 `+4` 是抵消 `-4` 基址的，改基址要一起改。
+- 模板（7 页版）：`import_pack.py` 的背景裁切是屏幕尺寸 `432×514`；`game.ux` 的 `.scene` 是 `440×522`、`left/top: -4`，`onShift` 写 `-4 + x / -4 + y`，`.bg` 铺满 `.scene`（440×522），`.cgwide` 928×522（`left: -244`）。立绘 / 机器人 / 头像坐标里的 `+4` 是抵消 `-4` 基址的，改基址要一起改。
 - 调试台：`.bg` 440×522 / -4（同口径）。
 - 旧模板的 `444×528 / -6` 已弃用；改任何一处都要同步另外几处，并重跑版面检查。
 
@@ -253,23 +253,23 @@
 - `[代码]` `template-app/tools/import_pack.py` 的 `compile_story()`。
 
 ### 46. 版面检查器的 `parse_template` 遇闭标签误弹栈
-- **现象**：模板改成海蓝星版后，`check_layout_w6.py` 对 `cg.ux` 报 `HIGH cgclip 超出屏幕 x=-4 y=-4 w=440 h=522`，但页面在真机 / 预览里并没有问题。
+- **现象**：模板改成 7 页版后，`check_layout_w6.py` 对 `cg.ux` 报 `HIGH cgclip 超出屏幕 x=-4 y=-4 w=440 h=522`，但页面在真机 / 预览里并没有问题。
 - **原因**：`uxcss.py` 的 `parse_template` 把 `<image>`、`<input>`、`<slider>` 当普通容器入栈，遇到 `</image>` 之类的闭标签时又把外层容器（`.viewport` / `.bgclip`）弹掉了，`overflow: hidden` 的裁切传递失效，于是「比屏幕大一圈」的抖动画面层被判成越界。
 - **解决**：`parse_template` 里遇到闭标签且 `tag in ('image', 'input', 'slider')` 时直接 `continue`（这些标签不入栈）；修复后 7 页「致命/高 0，圆角警告 0」。
 - `[代码]` `template-app/tools/uxcss.py`、`tools/check_layout_w6.py`。
 
-### 47. 模板 UI 要「原样沿用海蓝星版」，只叠加能力
-- **需求**：把「做 gal 的方式」做成可复现的模板时，**不要重新设计 UI**——页面、阅读引擎、设置项布局全部沿用《海蓝星之梦》红米手表 6 版最后一次修改；框架只负责把闪白 / 抖动 / 语音接进去。
+### 47. 模板 UI 要「原样沿用既有 7 页方案」，只叠加能力
+- **需求**：把「做 gal 的方式」做成可复现的模板时，**不要重新设计 UI**——页面、阅读引擎、设置项布局全部沿用个人私下移植实验中定下的 7 页方案；框架只负责把闪白 / 抖动 / 语音接进去。
 - **做法**：
-  1. 直接复制 `blueplanet-watch6/src/pages/*`（7 页）、`src/common/reader.js`、`src/app.ux`、`tools/check_layout_w6.py`、`tools/uxcss.py` 作为模板基底；
+  1. 直接复制既有移植工程的 `src/pages/*`（7 页）、`src/common/reader.js`、`src/app.ux`、`tools/check_layout_w6.py`、`tools/uxcss.py` 作为模板基底；
   2. `reader.js` 只在 `DEFAULT_SETTINGS` / `normalizeSettings` 增加 `fx / shake / voice` 三个开关；
   3. `game.ux` 只改 5 处：import 框架、`CFG = defineConfig(...)`、`onInit` 建 `fx` / `voice` 控制器、`playSay` 里 `playFx(node.fx)` + `voice.play(voiceId(node))`、`scheduleAuto` 里 `voice.waitForEnd(fire)`；另外 `onHide` / `onDestroy` / 开菜单 / 回退 / 快进时 `stop()`；
   4. 模板层把背景 / 立绘 / CG 包进 `.viewport > .scene` 并加 `.fx-flash`，其余样式不动；
   5. `settings.ux` 把原来的实时预览块换成「画面效果」三个药丸（闪白 / 抖动 / 语音），读写上面三个开关；
-  6. `about.ux` 改为蓝星样式并读 `common/credits.js`（`'s'/'p'/'g'` 行，按 26 字折行），去掉彩蛋。
+  6. `about.ux` 改为 7 页方案的样式并读 `common/credits.js`（`'s'/'p'/'g'` 行，按 26 字折行），去掉彩蛋。
 - **不要**顺手改页面布局、文案、交互或加新页面；用户明确说过「不要再做其他没必要的修改了」。
 
 ### 48. 闪白层盖住 HUD 与正文后，点击 / 滑动会被它截走
 - **现象**：`.fx-flash` 是 432×514 的顶层叶子节点，闪白 ~315ms 内它挡在对话框与 HUD 上面：如果它不接 `onclick`，这段时间里的点击会被「吃掉」（点屏幕没反应）；而滑动 / 长按手势也会被它截断。
-- **解决**：`.fx-flash` 放在模板**最末尾**（渲染在最上层，盖住 HUD 与正文），`if="{{fxShow}}"` + `style="opacity: {{fxOpacity}}"`；`onclick="onTap"` 让它和平时一样走翻页 / 推进逻辑（不改变海蓝星原有的点击语义），`onswipe="blockSwipe"`（空函数）拦住右滑 / 下滑手势；`opacity` 逐帧由框架 `fx` 控制器推，不用 CSS animation。
+- **解决**：`.fx-flash` 放在模板**最末尾**（渲染在最上层，盖住 HUD 与正文），`if="{{fxShow}}"` + `style="opacity: {{fxOpacity}}"`；`onclick="onTap"` 让它和平时一样走翻页 / 推进逻辑（不改变原有的点击语义），`onswipe="blockSwipe"`（空函数）拦住右滑 / 下滑手势；`opacity` 逐帧由框架 `fx` 控制器推，不用 CSS animation。
 - `[代码]` `template-app/src/pages/game/game.ux` 的 `.fx-flash` 与 `onTap` / `blockSwipe`。

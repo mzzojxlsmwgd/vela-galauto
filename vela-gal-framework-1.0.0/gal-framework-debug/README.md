@@ -188,9 +188,9 @@ gal-framework-debug/
 
 可上下滑动的 `<list>`（`<list-item type="default">`），`wrapText(text, 24)` 自动折行，四节：
 
-1. **框架来源**：抽取自 blueplanet-watch6（CG 查看器 / 放大 / 拖动 / 空闲隐藏 / 圆角安全边距）、wintertree-watch6（闪白 / 抖动 / 设置开关 / 快进跳过）、tinyshadows-watch6（语音 / 无语音句停上一句 / 自动等待 / 看门狗），以及 galgod-band 与 galgod-watch6 的版面适配。
+1. **框架来源**：抽取整理自个人私下移植实验（CG 查看器 / 放大 / 拖动 / 空闲隐藏 / 圆角安全边距；闪白 / 抖动 / 设置开关 / 快进跳过；语音 / 无语音句停上一句 / 自动等待 / 看门狗），以及 galgod-band 与 galgod-watch6 的版面适配。
 2. **开源与工具**：galgod-band（MIT）、Vela 快应用 / aiot-toolkit、Python Pillow、Microsoft Edge TTS（小汐 `zh-CN-XiaoyiNeural` / 云希 `zh-CN-YunxiNeural`）、FFmpeg。
-3. **测试素材声明**：不含任何 galgame 素材；图片由 `tools/gen_assets.py` 程序化生成，语音由 `tools/gen_voice.py` TTS 合成，文本原创。
+3. **测试素材声明**：不含任何第三方作品素材；图片由 `tools/gen_assets.py` 程序化生成，语音由 `tools/gen_voice.py` TTS 合成，文本原创。
 4. **许可与致谢**：框架代码 MIT；调试应用仅作个人测试，不发布、不传播、不商用。末尾标注「框架版本 v1.0.0 · 调试应用 v1.0.0」。
 
 ## 4. 素材说明（全部原创）

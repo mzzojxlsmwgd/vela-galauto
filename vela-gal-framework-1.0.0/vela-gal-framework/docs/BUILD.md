@@ -51,7 +51,7 @@ vela-gal-framework-1.0.0/
 │   │   └── unpack/           解包工具：rpk_unpack.py / rpa_unpack.py / xp3.py / unrpyc/
 │   └── docs/                 API.md / BUILD.md / UNPACK.md / IMPORT.md / PITFALLS.md / AI_REPRODUCE.md
 ├── gal-framework-debug/      调试快应用（7 页：首页/闪白/抖动/回退/语音/CG/鸣谢；素材已剥离）
-└── template-app/             通用 gal 模板工程（7 页：标题/正篇/存档/章节/CG 鉴赏/设置/关于，海蓝星之梦界面 + 闪白/抖动/语音；素材已剥离；含 import_pack.py）
+└── template-app/             通用 gal 模板工程（7 页：标题/正篇/存档/章节/CG 鉴赏/设置/关于，通用 7 页界面 + 闪白/抖动/语音；素材已剥离；含 import_pack.py）
 ```
 
 ---
@@ -149,7 +149,7 @@ node tools/sync-framework.js --check   # 只核对，不一致退出码 1
 
 - preflight 额外检查 `common/icon.png`、`common/logo.png`、`common/home.png`、`common/assets.js`、`common/cglist.js`、`common/story/index.txt` 是否存在——发行包刚解压时这几项不存在，会直接提示「先跑 npm run assets，或用 tools/import_pack.py 导入内容包」；版本号核对读 `credits.js` 里的 `模板 v<versionName>`；页面固定 7 个（`index / game / saves / chapters / cg / settings / about`）。
 - rpk 核对不写死素材数量，按实际条目统计（并打印 `剧本块: N`）；`wantVoice`（剧本里需要配音的句数）来自 `export_lines.js`（读 `story/index.txt` + 各 chunk 的 `vo` 字段），mp3 数量对不上只打 `⚠` 警告（缺的句子会静音），不中止构建。
-- 框架标记检查 3 处：`game.js` 的 `createFxController / createVoiceController`，`settings.js` 的 `normalizeSettings`（海蓝星版的 CG 查看器是页面自带实现，不走框架的 `createCgViewport`）。
+- 框架标记检查 3 处：`game.js` 的 `createFxController / createVoiceController`，`settings.js` 的 `normalizeSettings`（模板页面的 CG 查看器是页面自带实现，不走框架的 `createCgViewport`）。
 
 退出码 0 且看到 `✔ 完成` 才算成功；任何 `✖` 都会中止并打印原因。
 

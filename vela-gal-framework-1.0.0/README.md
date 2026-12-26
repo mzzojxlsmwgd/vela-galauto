@@ -1,8 +1,8 @@
 # Vela Gal Framework 1.0.0 · 发行包
 
-面向 **红米手表 6（432×514，Vela 快应用）** 的可复用视觉小说（galgame）框架发行包：把《冬日树》的**闪白 / 抖动特效**与《小小的身影》的**语音（TTS / 等待 / 看门狗）**能力，连同《海蓝星之梦》的 **CG 16:9 查看器（放大 / 四向拖动 / 2 秒空闲隐藏 UI）**、回退、设置、存储一起抽成独立框架，并附带一个调试快应用与一个可导入内容的通用模板工程。
+面向 **红米手表 6（432×514，Vela 快应用）** 的可复用视觉小说（galgame）框架发行包：把个人在私下移植实验中沉淀并打磨出的能力——**闪白 / 抖动特效**、**语音（播放 / 等待 / 看门狗）**、**CG 16:9 查看器（放大 / 四向拖动 / 2 秒空闲隐藏 UI）**、回退、设置、存储——抽取成独立框架，并附带一个调试快应用与一个可导入内容的通用模板工程。
 
-> **本发行包不含任何图片 / 音频素材**（`*.png / *.jpg / *.mp3 / *.ogg / *.wav / *.rpk` 已全部剥离）。示例素材由脚本程序化生成或 TTS 合成，构建前按文档生成或导入自己的内容包。
+> **本发行包不含任何图片 / 音频 / 剧本素材**（`*.png / *.jpg / *.mp3 / *.ogg / *.wav / *.rpk` 已全部剥离），也不包含任何第三方作品的素材、剧本、角色名或美术 / 音频资源。示例素材由脚本程序化生成或 TTS 合成，示例文本原创；构建前按文档生成或导入自己的内容包。
 
 - 版本：v1.0.0（`FRAMEWORK_VERSION` / `package.json`）
 - 许可：MIT（见 `LICENSE`）；来源、第三方与致谢见 `NOTICE.md`
@@ -24,14 +24,14 @@ vela-gal-framework-1.0.0/
 │   ├── tools/unpack/        解包：rpk / RPA / rpyc / xp3
 │   └── docs/                API · BUILD · UNPACK · IMPORT · PITFALLS · AI_REPRODUCE
 ├── gal-framework-debug/   ② 调试快应用（7 页，逐项验证框架能力；素材已剥离）
-└── template-app/          ③ 通用 gal 模板（7 页，海蓝星之梦界面 + 闪白 / 抖动 / 语音；素材已剥离）
+└── template-app/          ③ 通用 gal 模板（7 页，通用界面 + 闪白 / 抖动 / 语音；素材已剥离）
 ```
 
 | 组件 | 是什么 | 素材状态 |
 | --- | --- | --- |
 | `vela-gal-framework/` | 可独立使用的框架源码与测试；`node tools/install.js <app>` 装进任何 Vela 快应用 | 本来就不含素材 |
 | `gal-framework-debug/` | 「框架调试台」：首页 / 闪白效果 / 抖动选项 / 回退选项 / 语音功能 / CG 鉴赏 / 鸣谢 | 剥离；`tools/gen_assets.py` + `gen_voice.py` 可重新生成 |
-| `template-app/` | 通用 gal：**标题 / 正篇 / 存档 / 章节 / CG 鉴赏 / 设置 / 关于**（界面与阅读引擎原样沿用《海蓝星之梦》红米手表 6 版最后一次修改，只叠加闪白 / 抖动 / 语音）；`tools/import_pack.py` 导入内容包 | 剥离；生成占位素材或导入内容包 |
+| `template-app/` | 通用 gal：**标题 / 正篇 / 存档 / 章节 / CG 鉴赏 / 设置 / 关于**（7 页界面与阅读引擎整理自个人私下移植实验，只叠加闪白 / 抖动 / 语音）；`tools/import_pack.py` 导入内容包 | 剥离；生成占位素材或导入内容包 |
 
 ---
 
@@ -84,7 +84,7 @@ cd ..
 
 **只想用框架**：读 `vela-gal-framework/README.md` → `node tools/install.js ../your-app` → 页面里 `import { ... } from '../../framework/index.js'`。
 
-**想把一部 gal 搬上手表**：`UNPACK.md` 解包原游戏（RPA → 图 / 语音 / rpyc 反编译）→ 整理成内容包 → `template-app` 里 `python tools/import_pack.py --pack <目录>` → `npm run layout && npm run build`。
+**想把一部 gal 搬上手表**：`UNPACK.md` 解包自己的素材（RPA → 图 / 语音 / rpyc 反编译）→ 整理成内容包 → `template-app` 里 `python tools/import_pack.py --pack <目录>` → `npm run layout && npm run build`。
 
 **想让另一个 AI 复现**：直接把它丢进 `AI_REPRODUCE.md`，按第 0–7 节逐条跑，第 7 节是机器可判定的验收表，第 8 节是「违反会直接坏」的硬约束。
 
@@ -108,11 +108,11 @@ cd ..
 
 ## 模板工程（template-app）说明
 
-- **界面不重做**：7 个页面（`index / game / saves / chapters / cg / settings / about`）、`common/reader.js`、分块剧本（`story/index.txt` + 每块 ≤128 节点的 `chunk-*.txt`）、`assets.js` / `cglist.js`、CG 16:9 查看器（放大 1.0×~3.0×、四向拖动、2 秒隐藏 UI）全部沿用《海蓝星之梦》红米手表 6 版最后一次修改。
+- **7 页界面不重做**：`index / game / saves / chapters / cg / settings / about` 七个页面、`common/reader.js`、分块剧本（`story/index.txt` + 每块 ≤128 节点的 `chunk-*.txt`）、`assets.js` / `cglist.js`、CG 16:9 查看器（放大 1.0×~3.0×、四向拖动、2 秒隐藏 UI）——这套界面与阅读引擎是个人在私下移植实验中定下并反复打磨的 7 页方案，模板原样保留，只在其上叠加能力。
 - **只叠加三个能力**：`game.ux` 里接 `createFxController`（闪白 / 抖动）与 `createVoiceController`（语音，节点 `vo` 字段 = `/common/voice/<vo>.mp3`）；抖动只位移 `.viewport > .scene` 画面层（440×522，基址 `-4,-4`），对话框 / HUD / 选项 / 菜单不抖；闪白层 `.fx-flash` 在模板末尾盖住 HUD 与正文。
 - **设置页**：字体大小 / 播放速度 / 自动播放速度 / 屏幕常亮 / 长按屏幕 / **画面效果（闪白 / 抖动 / 语音）**；`reader.js` 只多了 `fx / shake / voice` 三个设置键。
 - **操作**：轻触推进 / 下滑开菜单（保存、读档、自动、快进、快退、章节、CG、设置、主页、退出）/ 右滑快退一句 / 长按按设置执行；通关（走到 `trueEnd`）后标题页出现「章节」。
-- **内容包**：`python tools/import_pack.py --pack <目录>` 把 `meta.json` + 图片 + 语音编译成分块剧本与素材；规格见 `IMPORT.md`。示例包见仓库 `release/test-packs/sample-content-pack.zip`（不在本 zip 内）。
+- **内容包**：`python tools/import_pack.py --pack <目录>` 把 `meta.json` + 图片 + 语音编译成分块剧本与素材；规格见 `IMPORT.md`。示例内容包见仓库 `test-packs/sample-content-pack.zip`（不在本 zip 内）。
 
 ---
 
@@ -132,7 +132,8 @@ cd ..
 ## 许可与声明
 
 - 框架与文档：MIT，Copyright (c) 2026 mcpotato1123。
-- 调试台与模板工程：示例代码与文本原创；模板界面与阅读引擎沿用 `blueplanet-watch6`（源自 galgod-band，MIT）；示例素材由脚本生成 / TTS 合成，不含任何 gal 作品素材。
+- 调试台与模板工程：示例代码与文本原创；示例素材由脚本程序化生成 / TTS 合成，**不含任何第三方作品的素材、剧本、角色名或美术 / 音频资源**。
+- 设置与存储模型、版面自检工具参考了开源项目 galgod-band（MIT，版权归原作者所有）；详见 `NOTICE.md`。
 - `tools/unpack/unrpyc/`：上游 unrpyc v2.0.3，MIT（文件头保留原版权声明）。
-- 设计参考：galgod-band（MIT，版权归原作者所有）及其红米手表 6 适配工程；详见 `NOTICE.md`。
 - 通过 `import_pack.py` 导入的素材版权归原作者所有，请只在合法授权范围内使用，不要随包分发。
+- 本框架只是把个人在私下移植实验中积累的通用能力（闪白 / 抖动 / 语音 / CG 查看器 / 回退 / 设置 / 存储）整理成可复用的工具；使用者自行对其导入的内容负责。

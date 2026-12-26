@@ -1,19 +1,19 @@
 ---
-name: vela-gal-blueplanet
+name: vela-gal-template
 description: >
-  用「海蓝星之梦」红米手表 6 界面 + vela-gal-framework（闪白 / 抖动 / 语音）复现一部 galgame 快应用（.rpk）。
-  触发词：做一部 gal、galgame 模板、海蓝星之梦界面、红米手表 6 视觉小说、import_pack、
+  用红米手表 6（432×514）7 页通用界面模板 + vela-gal-framework（闪白 / 抖动 / 语音）做一部 galgame 快应用（.rpk）。
+  触发词：做一部 gal、galgame 模板、红米手表 6 视觉小说、import_pack、
   内容包导入、分块剧本、story/index.txt、闪白、抖动、语音、vela-gal-framework、Gal 模板。
   涵盖：模板工程复用、内容包格式、剧本编译、构建与版面自检、踩坑与硬约束。
 agent_created: true
 ---
 
-# 用「海蓝星之梦」界面做一部红米手表 6 galgame（Vela 快应用）
+# 用 7 页通用界面模板做一部红米手表 6 galgame（Vela 快应用）
 
 ## 何时用
 
 用户要在红米手表 6（432×514，Vela 快应用）上**做 / 移植一部 gal**，且希望：
-- 界面与阅读引擎**原样沿用《海蓝星之梦》红米手表 6 版最后一次修改**（7 页，不重新设计 UI）；
+- 界面与阅读引擎**原样沿用模板里定稿的 7 页方案**（标题 / 正篇 / 存档 / 章节 / CG 鉴赏 / 设置 / 关于，不重新设计 UI）；
 - 叠加 **闪白 / 抖动 / 语音** 三个能力（来自 `vela-gal-framework`）；
 - 把流程做成可复现、可重复使用的模板。
 
@@ -24,17 +24,15 @@ agent_created: true
 | 路径 | 是什么 |
 | --- | --- |
 | `vela-gal-framework/` | 框架源码（核心层零平台依赖 + `src/vela/` 适配层 + 46 项 `node --test` + `tools/install.js` + `tools/unpack/` + `docs/`） |
-| `template-app/` | **主模板**：海蓝星 7 页界面 + 闪白 / 抖动 / 语音 + `tools/import_pack.py` 等（不含素材） |
-| `blueplanet-watch6/` | 界面 / 阅读引擎原型（只读参考） |
-| `wintertree-watch6/`、`tinyshadows-watch6/` | 闪白抖动 / 语音原始实现（只读参考） |
-| `release/vela-gal-framework-1.0.0/` | 发行包（框架 + 调试台 + 模板，零素材） |
+| `template-app/` | **主模板**：7 页通用界面 + 闪白 / 抖动 / 语音 + `tools/import_pack.py` 等（不含素材） |
+| `release/vela-gal-framework-1.0.0/` | 发行包（框架 + 调试台 + 模板，零素材，含 `MANIFEST.sha256`） |
 | `release/test-packs/` | 编好的测试 rpk + `sample-content-pack.zip` |
 | `vela-gal-framework/docs/` | `IMPORT.md`（内容包规范）、`BUILD.md`、`PITFALLS.md`、`AI_REPRODUCE.md`、`API.md`、`UNPACK.md` |
 
 环境：
 - Python 用装了 Pillow + edge-tts 的解释器：`/c/Users/Administrator/AppData/Local/Programs/Python/Python312/python.exe`（系统 `python3` 是 3.13，没装依赖）。
 - FFmpeg：环境变量 `FFMPEG` → `PATH` → 默认 `C:/tmp/ffdl/x/imageio_ffmpeg/binaries/ffmpeg-win-x86_64-v9.0.2.exe`。
-- Node 22；`template-app/node_modules` 软链到 `../galgod-watch6/node_modules`（含 `aiot-toolkit@2.0.5`）。
+- Node 22；`template-app/node_modules` 可用 `npm install`（`aiot-toolkit@2.0.5`）或软链到已有依赖的工程。
 
 ---
 
@@ -44,7 +42,7 @@ agent_created: true
 cd "/c/Users/Administrator/WorkBuddy AI/watchgal"
 cp -r template-app my-gal && cd my-gal
 rm -rf build dist node_modules src/common/img src/common/voice src/common/home.png src/common/logo.png src/common/icon.png
-ln -s "/c/Users/Administrator/WorkBuddy AI/watchgal/galgod-watch6/node_modules" node_modules
+npm install                                            # 或软链到已有 aiot-toolkit 的 node_modules
 node ../vela-gal-framework/tools/install.js .          # 或把 sync-framework.js 里的 fw 路径改成 ../vela-gal-framework
 ```
 
@@ -152,7 +150,7 @@ rm -rf build dist && node tools/build.js
 9. `check_layout_w6.py` 的 `parse_template` 对 `image/input/slider` 闭标签不能弹栈（否则外层 `.viewport` 被提前弹出、裁切失效、误报越界）。
 10. 框架模块被 webpack 内联，rpk 里没有独立 `framework/*.js` 是正常的；构建用页面 JS 里的标记核对（`game.js` 的 `createFxController / createVoiceController`，`settings.js` 的 `normalizeSettings`）。
 11. 真机行为（`@system.audio`、白幕 opacity、逐帧位移、CG 拖动、空闲隐藏、圆角）**未实测**，对外要诚实说明。
-12. 导入素材版权归原作者；示例素材必须程序化生成 / TTS 自拟文案；发行包不得含 PNG/MP3/RPK。
+12. 导入素材版权归原作者；示例素材必须程序化生成 / TTS 自拟文案；发行包不得含 PNG/MP3/RPK，也不得包含任何第三方作品的素材、剧本、角色名或美术 / 音频资源。
 
 ## 七、交付前检查
 
@@ -160,5 +158,5 @@ rm -rf build dist && node tools/build.js
 - [ ] `node tools/build.js` → `✔ 完成`，页面 7、剧本块 ≥1、框架标记在包内
 - [ ] 若走内容包：`index.txt` 的 `entry / trueEnd / chapters.start` 与 `chunk` 实际下标一致，无自环 `j`
 - [ ] `credits.js` 版本行与 `manifest.versionName` 一致
-- [ ] 没有改动海蓝星原版页面布局 / 文案（除非用户明确要求）
+- [ ] 没有改动模板原版页面布局 / 文案（除非用户明确要求）
 - [ ] 发行目录零二进制素材；`MANIFEST.sha256` 用 `sha256sum -c` 全过

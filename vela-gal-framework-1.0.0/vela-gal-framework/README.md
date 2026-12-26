@@ -55,7 +55,7 @@ vela-gal-framework/
 | [docs/PITFALLS.md](docs/PITFALLS.md) | 开发中踩过的 44 个坑与对应解决（Vela 运行时 / 框架行为 / 构建 / 素材 / 解包 / 发布） |
 | [docs/AI_REPRODUCE.md](docs/AI_REPRODUCE.md) | 给其他 AI 的可执行复现清单与验收标准 |
 
-> 发行包还附带两个示例工程：`gal-framework-debug/`（7 页调试台，逐项验证框架能力）与 `template-app/`（7 页通用 gal 模板：海蓝星之梦界面 + 闪白 / 抖动 / 语音，含 `tools/import_pack.py`）。两者的素材都已剥离，构建前按 BUILD.md 用脚本生成或导入内容包。
+> 发行包还附带两个示例工程：`gal-framework-debug/`（7 页调试台，逐项验证框架能力）与 `template-app/`（7 页通用 gal 模板：通用 7 页界面 + 闪白 / 抖动 / 语音，含 `tools/import_pack.py`）。两者的素材都已剥离，构建前按 BUILD.md 用脚本生成或导入内容包。
 
 ## 2. 边界：谁负责什么
 
@@ -301,4 +301,4 @@ npm run check     # 语法检查 + 全部测试
 
 ## 8. 来源与许可
 
-框架抽取自红米手表 6 上的三个移植工程（`blueplanet-watch6`、`wintertree-watch6`、`tinyshadows-watch6`）以及开源引擎 galgod-band 的版面适配经验。代码以 MIT 协议发布，详见 `LICENSE` 与 `NOTICE.md`。
+框架的能力来自个人在红米手表 6 上私下进行的视觉小说移植实验（界面与 CG 查看器、画面特效、语音播放等），并参考了开源引擎 galgod-band 的版面适配经验。代码以 MIT 协议发布，详见 `LICENSE` 与 `NOTICE.md`。

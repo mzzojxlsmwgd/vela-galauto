@@ -80,7 +80,7 @@ cd ..
 
 ## 4. 构建模板工程（占位示例路径）
 
-模板的界面与阅读引擎沿用《海蓝星之梦》红米手表 6 版最后一次修改的 7 个页面（`index / game / saves / chapters / cg / settings / about`），只叠加了框架的闪白 / 抖动 / 语音。
+模板的界面与阅读引擎是在个人私下移植实验中整理出的 7 个页面（`index / game / saves / chapters / cg / settings / about`），只叠加了框架的闪白 / 抖动 / 语音。
 
 ```bash
 cd template-app

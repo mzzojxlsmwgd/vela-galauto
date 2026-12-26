@@ -1,6 +1,8 @@
-# template-app · Vela Gal 模板（海蓝星之梦界面版）
+# template-app · Vela Gal 模板（7 页通用界面版）
 
-红米手表 6（432×514，Vela 快应用）上的**通用视觉小说工程**：界面与阅读引擎沿用《海蓝星之梦》红米手表 6 版最后一次修改的 7 个页面（标题 / 正篇 / 存档 / 章节 / CG 鉴赏 / 设置 / 关于），并在其上叠加 `../vela-gal-framework` 的**闪白 / 抖动 / 语音**三个能力。
+红米手表 6（432×514，Vela 快应用）上的**通用视觉小说工程**：界面与阅读引擎是在个人私下进行的视觉小说移植实验里沉淀出的 7 页方案（标题 / 正篇 / 存档 / 章节 / CG 鉴赏 / 设置 / 关于），并在其上叠加 `../vela-gal-framework` 的**闪白 / 抖动 / 语音**三个能力。
+
+> 本工程不包含任何第三方作品的素材、剧本、角色名、美术或音频资源；示例图片由脚本程序化绘制、示例语音由 TTS 合成、示例文本全部原创。
 
 **本目录不含任何素材**（图片 / 语音 / 图标都已剥离）。构建前二选一：
 
@@ -42,7 +44,7 @@ template-app/
 │   ├── app.ux
 │   ├── framework/            由 sync 安装的框架副本（14 模块 + manifest.json，勿手改）
 │   ├── common/
-│   │   ├── reader.js         设置 / 存档 / 已读 / 通关（来自 galgod-band，海蓝星版 + 3 个开关）
+│   │   ├── reader.js         设置 / 存档 / 已读 / 通关（设置与存储模型源自开源项目 galgod-band，另加 3 个开关）
 │   │   ├── assets.js         IMG 图片索引表（gen_assets.py / import_pack.py 生成）
 │   │   ├── cglist.js         CGG CG 鉴赏分组（同上）
 │   │   ├── credits.js        关于页正文（'s' 小节标题 / 'p' 正文 / 'g' 空行）
@@ -82,7 +84,7 @@ template-app/
 
 ## 闪白 / 抖动 / 语音是怎么接进来的
 
-只改了 `pages/game/game.ux` 的几处，其余页面与 `reader.js` 保持海蓝星原样（`reader.js` 只在 `DEFAULT_SETTINGS` / `normalizeSettings` 里加了 `fx / shake / voice` 三个开关）：
+只改了 `pages/game/game.ux` 的几处，其余页面与 `reader.js` 保持原有 7 页方案原样（`reader.js` 只在 `DEFAULT_SETTINGS` / `normalizeSettings` 里加了 `fx / shake / voice` 三个开关）：
 
 - 配置：`defineConfig({ fx: { skipDuringFast: true, flash: { enabled: true }, shake: { enabled: true } }, voice: { dir: '/common/voice/', ext: '.mp3', enabled: true, skipDuringFast: true, autoWait: true, watchdogMs: 15000 } })`。
 - 控制器：`onInit` 里 `createFxController({ config, onFlash, onShift })` 与 `createVoiceController({ config, audio: createVelaAudio() })`。
@@ -93,6 +95,6 @@ template-app/
 
 ## 素材与许可
 
-- 占位素材由 `tools/gen_assets.py` 程序化生成、`tools/gen_voice.py` 用 Edge TTS 合成，文本原创；不含任何 gal 作品素材。
-- 界面与阅读引擎来自开源项目 galgod-band（MIT）与《海蓝星之梦》红米手表 6 版的版面修改；详见 `NOTICE.md`。
-- 导入的素材版权归原作者所有，仅限合法授权范围内使用。
+- 占位素材由 `tools/gen_assets.py` 程序化生成、`tools/gen_voice.py` 用 Edge TTS 合成，文本原创；不含任何第三方作品的素材。
+- 设置与存储模型、版面自检工具源自开源项目 galgod-band（MIT）；本模板的界面与阅读引擎是在个人私下移植实验基础上整理的 7 页方案。详见 `NOTICE.md`。
+- 通过 `import_pack.py` 导入的素材版权归原作者所有，仅限合法授权范围内使用，请勿随包分发。

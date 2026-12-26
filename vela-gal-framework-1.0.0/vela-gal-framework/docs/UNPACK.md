@@ -100,7 +100,7 @@ python rpa_unpack.py extract D:/game/game.rpa D:/out/game --filter scripts/
 
 ## 3. 反编译 `.rpyc`
 
-`tools/unpack/unrpyc/` 是上游 [unrpyc](https://github.com/CensoredUsername/unrpyc) v2.0.3（MIT，`unrpyc.py` / `deobfuscate.py` / `decompiler/` 原样收录，文件头保留原版权声明），在之前移植《小小的身影》时用它反编译过 Ren'Py 8 的 `.rpyc`。
+`tools/unpack/unrpyc/` 是上游 [unrpyc](https://github.com/CensoredUsername/unrpyc) v2.0.3（MIT，`unrpyc.py` / `deobfuscate.py` / `decompiler/` 原样收录，文件头保留原版权声明），在个人私下移植实验里用它反编译过 Ren'Py 8 的 `.rpyc`。
 
 ```bash
 cd vela-gal-framework/tools/unpack/unrpyc

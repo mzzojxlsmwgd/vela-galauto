@@ -1421,8 +1421,8 @@ export default {
     this.badge = ''
     this.choices = []
     this.endText = node.x || '剧终'
-    // 只有走到真结局收尾节点（index.txt 的 trueEnd，画面是「海蓝星之梦 —— 完 ——」）才记通关；
-    // 坏结局 / 支线 NE 的收尾节点也是「—— 完 ——」，但下标不同，不能算通关
+    // 只有走到真结局收尾节点（index.txt 的 trueEnd）才记通关；
+    // 其余结局收尾节点（e 节点）下标不同，不能算通关
     const te = this.story ? this.story.trueEnd : 0
     if (te && this.pc === te) {
       this.cleared = true
