@@ -1,0 +1,1 @@
+{"ver":1,"title":"Gal 模板","nodeCount":12,"chunkSize":128,"entry":0,"trueEnd":10,"chapters":[{"id":"ch1","title":"序章","start":0},{"id":"ch2","title":"终章","start":4}],"chunks":[{"file":"/common/story/chunk-000.txt","start":0,"count":12}]}

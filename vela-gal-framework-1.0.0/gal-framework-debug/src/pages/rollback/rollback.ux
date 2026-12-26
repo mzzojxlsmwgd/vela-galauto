@@ -1,0 +1,326 @@
+<template>
+  <div class="page" onswipe="onSwipe">
+    <div class="bgclip"><image class="bg" src="{{bgSrc}}" onswipe="onSwipe"></image></div>
+    <div class="shade"></div>
+
+    <text class="title">回退选项</text>
+    <div class="back" onclick="back" onswipe="ban"><text class="back-t">返回</text></div>
+    <text class="hud">{{hudText}}</text>
+
+    <!-- 当前分支 / 选项状态标签 + 步数 -->
+    <text class="tag" style="background-color: {{tagBg}};" onswipe="onSwipe">{{tagText}}</text>
+    <text class="step">{{stepText}}</text>
+
+    <!-- 对话 / 选项卡片 -->
+    <div class="card" onswipe="onSwipe">
+      <text class="prompt" if="{{isChoice}}">{{prompt}}</text>
+      <div class="opt" for="{{choices}}" tid="o" style="top: {{$item.top}}px;"
+           onclick="pick($idx)" onswipe="ban">
+        <text class="opt-t">{{$item.x}}</text>
+      </div>
+      <text class="sp" if="{{!isChoice && sp}}">{{sp}}</text>
+      <text class="line" if="{{!isChoice}}">{{lineText}}</text>
+      <text class="trail" if="{{!isChoice}}">{{trail}}</text>
+    </div>
+
+    <!-- 回退选项 -->
+    <div class="optpanel">
+      <text class="ol ol1">跨选项回退</text>
+      <div class="pill p1a" style="background-color: {{allowBg}};" onclick="setAllow(0)" onswipe="ban"><text class="pill-t">关</text></div>
+      <div class="pill p1b" style="background-color: {{allowBg2}};" onclick="setAllow(1)" onswipe="ban"><text class="pill-t">开</text></div>
+
+      <text class="ol ol2">历史容量</text>
+      <div class="pill p2a" style="background-color: {{lim0Bg}};" onclick="setLimit(0)" onswipe="ban"><text class="pill-t">3</text></div>
+      <div class="pill p2b" style="background-color: {{lim1Bg}};" onclick="setLimit(1)" onswipe="ban"><text class="pill-t">5</text></div>
+      <div class="pill p2c" style="background-color: {{lim2Bg}};" onclick="setLimit(2)" onswipe="ban"><text class="pill-t">10</text></div>
+      <text class="ol unit">条</text>
+    </div>
+
+    <text class="msg">{{msg}}</text>
+
+    <div class="btn b1" onclick="next" onswipe="ban"><text class="btn-t">下一句</text></div>
+    <div class="btn b2" onclick="rewindOnce" onswipe="ban"><text class="btn-t">回退</text></div>
+    <div class="btn b3" onclick="rewindHold" onswipe="ban"><text class="btn-t">连退</text></div>
+    <div class="btn b4" onclick="restart" onswipe="ban"><text class="btn-t">重开</text></div>
+  </div>
+</template>
+
+<style>
+  .page { width: 432px; height: 514px; background-color: #05070f; position: relative; overflow: hidden; }
+  .bgclip { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px; overflow: hidden; }
+  .bg { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px; object-fit: fill; }
+  .shade { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px;
+           background-color: rgba(5, 7, 15, 0.46); }
+
+  .title { position: absolute; top: 12px; left: 60px; width: 220px; height: 30px;
+           font-size: 21px; color: #f2f6ff; font-weight: bold; lines: 1; }
+  .back { position: absolute; top: 32px; left: 328px; width: 64px; height: 34px; border-radius: 17px;
+          background-color: rgba(255, 255, 255, 0.10); align-items: center; justify-content: center; }
+  .back-t { font-size: 16px; color: #f2f6ff; }
+  .hud { position: absolute; top: 46px; left: 60px; width: 280px; height: 18px;
+         font-size: 12px; color: #a9bcdf; lines: 1; }
+
+  .tag { position: absolute; top: 80px; left: 40px; height: 26px; padding-left: 12px; padding-right: 12px;
+         border-radius: 13px; background-color: #55657f; font-size: 14px; color: #ffffff; }
+  .step { position: absolute; top: 84px; left: 180px; width: 212px; height: 18px; text-align: right;
+          font-size: 12px; color: #a9bcdf; lines: 1; }
+
+  /* 对话 / 选项卡片：top 108..316 */
+  .card { position: absolute; top: 108px; left: 40px; width: 352px; height: 208px; border-radius: 18px;
+          background-color: rgba(9, 13, 27, 0.86); overflow: hidden; }
+  .prompt { position: absolute; top: 14px; left: 18px; width: 316px; height: 44px;
+            font-size: 16px; line-height: 22px; color: #ffd8e6; lines: 2; }
+  .opt { position: absolute; left: 18px; width: 316px; height: 50px; border-radius: 14px;
+         background-color: #243258; align-items: center; padding-left: 16px; }
+  .opt-t { font-size: 17px; color: #ffffff; lines: 1; }
+  .sp { position: absolute; top: 14px; left: 18px; width: 316px; height: 22px;
+        font-size: 16px; color: #ffb3cd; font-weight: bold; lines: 1; }
+  .line { position: absolute; top: 42px; left: 18px; width: 316px; height: 108px;
+          font-size: 19px; line-height: 27px; color: #f4f7ff; lines: 4; }
+  .trail { position: absolute; top: 160px; left: 18px; width: 316px; height: 36px;
+           font-size: 12px; line-height: 17px; color: #8fa3c8; lines: 2; }
+
+  /* 回退选项面板：top 326..402 */
+  .optpanel { position: absolute; top: 326px; left: 40px; width: 352px; height: 76px; border-radius: 16px;
+              background-color: rgba(9, 13, 27, 0.82); }
+  .ol { position: absolute; left: 14px; height: 20px; font-size: 14px; color: #cfe0ff; lines: 1; }
+  .ol1 { top: 10px; } .ol2 { top: 46px; }
+  .unit { left: 322px; top: 46px; width: 20px; font-size: 12px; color: #8fa3c8; }
+  .pill { position: absolute; width: 52px; height: 28px; border-radius: 14px;
+          background-color: #1b2440; align-items: center; justify-content: center; }
+  .pill-t { font-size: 14px; color: #ffffff; }
+  .p1a { left: 148px; top: 6px; } .p1b { left: 206px; top: 6px; }
+  .p2a { left: 148px; top: 42px; } .p2b { left: 206px; top: 42px; } .p2c { left: 264px; top: 42px; }
+
+  .msg { position: absolute; top: 408px; left: 40px; width: 352px; height: 36px;
+         font-size: 13px; line-height: 17px; color: #cfe0ff; lines: 2; }
+
+  .btn { position: absolute; top: 452px; height: 42px; border-radius: 21px;
+         align-items: center; justify-content: center; }
+  .b1 { left: 40px; width: 92px; background-color: #3f78d8; }
+  .b2 { left: 138px; width: 78px; background-color: #223056; }
+  .b3 { left: 222px; width: 78px; background-color: #223056; }
+  .b4 { left: 306px; width: 86px; background-color: #2a3554; }
+  .btn-t { font-size: 16px; color: #ffffff; }
+</style>
+
+<script>
+import router from '@system.router'
+import { defineConfig, createRollbackHistory, readDir } from '../../framework/index.js'
+import { RB_NODES, RB_START } from '../../common/demo.js'
+
+const CFG = defineConfig({ rollback: { limit: 10, repeatMs: 180, allowChoice: true, swipe: true } })
+const LIMITS = [3, 5, 10]
+const OFF = '#1b2440'
+const ON = '#3f78d8'
+const TAG_COLORS = { A: '#c9507f', B: '#2a8fa8', '': '#55657f' }
+
+export default {
+  protected: {
+    bgSrc: '/common/img/bg/rb_night.png',
+    hudText: '',
+    tagText: '',
+    tagBg: '#55657f',
+    stepText: '',
+    isChoice: false,
+    prompt: '',
+    choices: [],
+    sp: '',
+    lineText: '',
+    trail: '',
+    allowBg: ON, allowBg2: OFF,
+    lim0Bg: OFF, lim1Bg: OFF, lim2Bg: ON,
+    msg: ''
+  },
+
+  onInit() {
+    this.history = createRollbackHistory({ config: CFG })
+    this.allowChoice = true
+    this.limitIdx = 2
+    this.repeatTimer = null
+    this.state = null
+    this.start()
+  },
+
+  onHide() { this.stopRepeat() },
+  onDestroy() { this.stopRepeat() },
+
+  cloneState(s) {
+    const src = s || this.state
+    const out = Object.assign({}, src)
+    const ch = []
+    const list = src.choices || []
+    for (let i = 0; i < list.length; i++) ch.push({ x: list[i].x, top: list[i].top, g: list[i].g })
+    out.choices = ch
+    return out
+  },
+
+  start() {
+    this.stopRepeat()
+    this.history.clear()
+    this.history.setAllowChoice(this.allowChoice)
+    this.history.setLimit(LIMITS[this.limitIdx])
+    this.msg = '点「下一句」推进；到选项后选一条分支，再试「回退」。'
+    this.go(RB_START)
+  },
+
+  // 进入某个节点：对白 / 选项 / 结束都先记录当前帧，再渲染
+  go(key) {
+    const node = RB_NODES[key]
+    if (!node) return
+    if (node.kind === 'choice') {
+      const choices = []
+      const opts = node.options || []
+      for (let i = 0; i < opts.length; i++) {
+        choices.push({ x: opts[i].x, top: 68 + i * 58, g: opts[i].g })
+      }
+      this.state = {
+        key: key, kind: 'choice', label: node.label, tag: node.tag, branch: '',
+        bg: node.bg, prompt: node.prompt, choices: choices, sp: '', text: '', next: ''
+      }
+      this.history.record({ key: key, kind: 'choice', snapshot: this.cloneState(), label: node.label })
+    } else {
+      this.state = {
+        key: key, kind: node.kind, label: node.label, tag: node.tag, branch: node.branch || '',
+        bg: node.bg, prompt: '', choices: [], sp: node.sp || '', text: node.text || '', next: node.next || ''
+      }
+      this.history.record({
+        key: key, kind: node.kind === 'end' ? 'end' : 'say',
+        snapshot: this.cloneState(), label: node.label
+      })
+    }
+    this.render()
+  },
+
+  render() {
+    const s = this.state
+    if (!s) return
+    const limit = this.history.getLimit()
+    const size = this.history.size()
+    this.bgSrc = s.bg
+    this.tagText = s.tag
+    this.tagBg = TAG_COLORS[s.branch || ''] || TAG_COLORS['']
+    this.isChoice = s.kind === 'choice'
+    this.prompt = s.prompt || ''
+    this.choices = s.choices || []
+    this.sp = s.sp || ''
+    this.lineText = s.text || ''
+    this.stepText = (s.kind === 'choice')
+      ? '选择中 · 尚未写入分支'
+      : '当前 ' + s.label + ' · 栈 ' + size + '/' + limit
+    this.trail = '历史栈（旧 → 新）：' + this.history.labels().join(' › ')
+    this.hudText = '回退栈 ' + size + '/' + limit + ' · 允许跨选项：' + (this.allowChoice ? '开' : '关')
+    this.allowBg = this.allowChoice ? ON : OFF
+    this.allowBg2 = this.allowChoice ? OFF : ON
+    this.lim0Bg = this.limitIdx === 0 ? ON : OFF
+    this.lim1Bg = this.limitIdx === 1 ? ON : OFF
+    this.lim2Bg = this.limitIdx === 2 ? ON : OFF
+  },
+
+  next() {
+    this.stopRepeat()
+    const s = this.state
+    if (!s) return
+    if (s.kind === 'choice') {
+      this.msg = '请先选择一个选项。'
+      this.render()
+      return
+    }
+    if (!s.next) {
+      this.msg = '演示已结束，点「重开」回到开场，或回退看看历史。'
+      this.render()
+      return
+    }
+    this.msg = ''
+    this.go(s.next)
+  },
+
+  pick(i) {
+    this.stopRepeat()
+    const s = this.state
+    if (!s || s.kind !== 'choice') return
+    const c = (s.choices || [])[i]
+    if (!c) return
+    this.msg = '已选择「' + c.x + '」。现在点「回退」试试。'
+    this.go(c.g)
+  },
+
+  // 退一步；返回是否成功。失败原因来自框架 blockedReason（empty / choice）
+  rewindOne() {
+    const target = this.history.rewind({ allowChoice: this.allowChoice })
+    if (!target) {
+      const reason = this.history.blockedReason({ allowChoice: this.allowChoice })
+      if (reason === 'choice') {
+        this.msg = '已到选项边界：关闭「跨选项回退」时，做出选择后不能退回选项前。'
+      } else {
+        this.msg = '已经是最早的一句了。'
+      }
+      this.render()
+      return false
+    }
+    this.state = this.cloneState(target.snapshot)
+    this.msg = target.kind === 'choice'
+      ? '已回到选项界面：可以重新选择另一条分支。'
+      : '已回退到 ' + (target.label || target.key) + '（背景与台词一起还原）。'
+    this.render()
+    return true
+  },
+
+  rewindOnce() {
+    this.stopRepeat()
+    this.rewindOne()
+  },
+
+  // 连续回退：每 repeatMs 一步，被选项边界或栈底挡住时自动停
+  rewindHold() {
+    this.stopRepeat()
+    if (!this.rewindOne()) return
+    this.repeatTimer = setInterval(() => {
+      if (!this.rewindOne()) this.stopRepeat()
+    }, CFG.rollback.repeatMs)
+  },
+
+  stopRepeat() {
+    if (this.repeatTimer) {
+      clearInterval(this.repeatTimer)
+      this.repeatTimer = null
+    }
+  },
+
+  setAllow(i) {
+    this.stopRepeat()
+    this.allowChoice = i === 1
+    this.history.setAllowChoice(this.allowChoice)
+    this.msg = this.allowChoice
+      ? '已开启跨选项回退：可从分支退回选项界面重新选择。'
+      : '已关闭跨选项回退：做出选择后，回退会在分支第一句停住。'
+    this.render()
+  },
+
+  setLimit(i) {
+    this.stopRepeat()
+    this.limitIdx = Math.max(0, Math.min(LIMITS.length - 1, i))
+    this.history.setLimit(LIMITS[this.limitIdx])
+    this.msg = '历史容量改为 ' + LIMITS[this.limitIdx] + ' 条；超出时丢弃最旧的帧（3 条会退不回选项前）。'
+    this.render()
+  },
+
+  restart() {
+    this.stopRepeat()
+    this.history.clear()
+    this.msg = '已重开：回到开场，历史栈清空。'
+    this.go(RB_START)
+  },
+
+  onSwipe(e) {
+    if (readDir(e) !== 'right') return
+    if (!CFG.rollback.swipe) return
+    this.rewindOnce()
+  },
+
+  back() {
+    this.stopRepeat()
+    router.back()
+  }
+}
+</script>

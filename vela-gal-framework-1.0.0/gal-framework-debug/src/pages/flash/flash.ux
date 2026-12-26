@@ -1,0 +1,217 @@
+<template>
+  <div class="page" onswipe="ban">
+    <div class="bgclip"><image class="bg" src="/common/img/bg/rb_night.png"></image></div>
+    <div class="shade"></div>
+
+    <text class="title">闪白效果</text>
+    <text class="sub">fx · flash · 全屏白幕 0 → 峰值 → 0</text>
+    <div class="back" onclick="back" onswipe="ban"><text class="back-t">返回</text></div>
+
+    <!-- 示例画面：闪白触发时白幕盖住整屏（包括控制区），与原版 .fx-flash 语义一致 -->
+    <div class="stage">
+      <image class="stage-img" src="/common/img/stage/flash_stage.png"></image>
+    </div>
+
+    <!-- 第 1 行：闪白开关 -->
+    <text class="row-l r1">闪白</text>
+    <div class="pill p1a" style="background-color: {{fxBg}};" onclick="setFx(0)" onswipe="ban"><text class="pill-t">关</text></div>
+    <div class="pill p1b" style="background-color: {{fxBg2}};" onclick="setFx(1)" onswipe="ban"><text class="pill-t">开</text></div>
+
+    <!-- 第 2 行：快进时是否跳过 -->
+    <text class="row-l r2">快进时跳过</text>
+    <div class="pill p2a" style="background-color: {{skipBg}};" onclick="setSkip(0)" onswipe="ban"><text class="pill-t">关</text></div>
+    <div class="pill p2b" style="background-color: {{skipBg2}};" onclick="setSkip(1)" onswipe="ban"><text class="pill-t">开</text></div>
+
+    <!-- 第 3 行：模拟快进（只影响本次触发时传给 fx.play 的 fast 参数） -->
+    <text class="row-l r3">模拟快进</text>
+    <div class="pill p3a" style="background-color: {{fastBg}};" onclick="setFast(0)" onswipe="ban"><text class="pill-t">关</text></div>
+    <div class="pill p3b" style="background-color: {{fastBg2}};" onclick="setFast(1)" onswipe="ban"><text class="pill-t">开</text></div>
+
+    <!-- 第 4 行：闪白预设 -->
+    <text class="row-l r4">预设</text>
+    <div class="pill pp p4a" style="background-color: {{pre0Bg}};" onclick="pickPreset(0)" onswipe="ban"><text class="pill-t">标准</text></div>
+    <div class="pill pp p4b" style="background-color: {{pre1Bg}};" onclick="pickPreset(1)" onswipe="ban"><text class="pill-t">短促</text></div>
+    <div class="pill pp p4c" style="background-color: {{pre2Bg}};" onclick="pickPreset(2)" onswipe="ban"><text class="pill-t">柔和</text></div>
+
+    <text class="hint1">{{hint1}}</text>
+    <text class="hint2">{{hint2}}</text>
+
+    <div class="btn btn-a" onclick="fire3" onswipe="ban"><text class="btn-t">连播 3 次</text></div>
+    <div class="btn btn-b" onclick="fire" onswipe="ban"><text class="btn-t">播放闪白</text></div>
+
+    <!-- 白幕：全屏、最后渲染（盖住标题 / 控制区 / 按钮），opacity 逐帧由框架回调推进。
+         必须挂 onclick，否则闪的 300ms 里点击会被吃掉。 -->
+    <div class="fx-flash" if="{{fxShow}}" style="opacity: {{fxOpacity}};" onclick="onTap" onswipe="ban"></div>
+  </div>
+</template>
+
+<style>
+  .page { width: 432px; height: 514px; background-color: #05070f; position: relative; overflow: hidden; }
+  .bgclip { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px; overflow: hidden; }
+  .bg { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px; object-fit: fill; }
+  .shade { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px;
+           background-color: rgba(5, 7, 15, 0.62); }
+
+  .title { position: absolute; top: 12px; left: 60px; width: 220px; height: 30px;
+           font-size: 21px; color: #f2f6ff; font-weight: bold; lines: 1; }
+  .sub { position: absolute; top: 46px; left: 60px; width: 260px; height: 18px;
+         font-size: 12px; color: #8fa3c8; lines: 1; }
+  .back { position: absolute; top: 32px; left: 328px; width: 64px; height: 34px; border-radius: 17px;
+          background-color: rgba(255, 255, 255, 0.10); align-items: center; justify-content: center; }
+  .back-t { font-size: 16px; color: #f2f6ff; }
+
+  .stage { position: absolute; top: 78px; left: 40px; width: 352px; height: 164px;
+           border-radius: 16px; overflow: hidden; background-color: #0b1020; }
+  .stage-img { position: absolute; top: 0px; left: 0px; width: 352px; height: 164px; object-fit: fill; }
+
+  .row-l { position: absolute; left: 40px; width: 104px; height: 24px; font-size: 15px; color: #cfe0ff; lines: 1; }
+  .r1 { top: 256px; } .r2 { top: 292px; } .r3 { top: 328px; } .r4 { top: 364px; }
+
+  .pill { position: absolute; width: 52px; height: 30px; border-radius: 15px;
+          background-color: #1b2440; align-items: center; justify-content: center; }
+  .pp { width: 64px; }
+  .pill-t { font-size: 15px; color: #ffffff; }
+  .p1a { left: 148px; top: 252px; } .p1b { left: 206px; top: 252px; }
+  .p2a { left: 148px; top: 288px; } .p2b { left: 206px; top: 288px; }
+  .p3a { left: 148px; top: 324px; } .p3b { left: 206px; top: 324px; }
+  .p4a { left: 148px; top: 360px; } .p4b { left: 216px; top: 360px; } .p4c { left: 284px; top: 360px; }
+
+  .hint1 { position: absolute; top: 398px; left: 40px; width: 352px; height: 20px;
+           font-size: 13px; color: #cfe0ff; lines: 1; }
+  .hint2 { position: absolute; top: 418px; left: 40px; width: 352px; height: 18px;
+           font-size: 12px; color: #8fa3c8; lines: 1; }
+
+  .btn { position: absolute; top: 452px; height: 42px; border-radius: 21px;
+         align-items: center; justify-content: center; }
+  .btn-a { left: 40px; width: 150px; background-color: #223056; }
+  .btn-b { left: 198px; width: 194px; background-color: #c9507f; }
+  .btn-t { font-size: 17px; color: #ffffff; }
+
+  /* 全屏白幕：叶子节点 + opacity（不要放子节点，避免容器离屏合成） */
+  .fx-flash { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px;
+              background-color: #ffffff; opacity: 0; }
+</style>
+
+<script>
+import router from '@system.router'
+import { defineConfig, createFxController } from '../../framework/index.js'
+import { FLASH_PRESETS } from '../../common/demo.js'
+
+const CFG = defineConfig({ fx: { flash: { enabled: true }, skipDuringFast: true } })
+const OFF = '#1b2440'
+const ON = '#c9507f'
+const ON_FAST = '#c98a3a'
+const ON_PRE = '#3f78d8'
+const FRAMES = [0, 0.5, 1, 1, 0.5, 0.1333, 0]
+
+export default {
+  protected: {
+    fxShow: false,
+    fxOpacity: 0,
+    fxBg: ON,
+    fxBg2: OFF,
+    skipBg: ON,
+    skipBg2: OFF,
+    fastBg: OFF,
+    fastBg2: OFF,
+    pre0Bg: ON_PRE,
+    pre1Bg: OFF,
+    pre2Bg: OFF,
+    hint1: '',
+    hint2: ''
+  },
+
+  onInit() {
+    this.preset = 0
+    this.fastOn = false
+    this.playCount = 0
+    this.skipCount = 0
+    this.lastMs = 0
+    this.timers = []
+    this.fx = createFxController({
+      config: CFG,
+      onFlash: (show, opacity) => {
+        this.fxShow = show
+        this.fxOpacity = opacity
+      }
+    })
+    this.fx.setFlashOptions({ peak: FLASH_PRESETS[0].peak, frameMs: FLASH_PRESETS[0].frameMs, frames: FRAMES })
+    this.sync()
+  },
+
+  onHide() { this.clearTimers() },
+  onDestroy() {
+    this.clearTimers()
+    if (this.fx) this.fx.stop()
+  },
+
+  clearTimers() {
+    if (!this.timers) return
+    for (let i = 0; i < this.timers.length; i++) clearTimeout(this.timers[i])
+    this.timers = []
+  },
+
+  sync() {
+    const st = this.fx.getState()
+    this.fxBg = st.flashEnabled ? ON : OFF
+    this.fxBg2 = st.flashEnabled ? OFF : ON
+    this.skipBg = st.skipDuringFast ? ON : OFF
+    this.skipBg2 = st.skipDuringFast ? OFF : ON
+    this.fastBg = this.fastOn ? ON_FAST : OFF
+    this.fastBg2 = this.fastOn ? OFF : ON_FAST
+    this.pre0Bg = this.preset === 0 ? ON_PRE : OFF
+    this.pre1Bg = this.preset === 1 ? ON_PRE : OFF
+    this.pre2Bg = this.preset === 2 ? ON_PRE : OFF
+    const p = FLASH_PRESETS[this.preset]
+    this.hint1 = '峰值 ' + p.peak + ' · 7 帧 × ' + p.frameMs + 'ms ≈ ' + (FRAMES.length * p.frameMs) + 'ms'
+    this.hint2 = '已播放 ' + this.playCount + ' · 跳过 ' + this.skipCount +
+      (this.lastMs ? ' · 上次 ' + this.lastMs + 'ms' : '')
+  },
+
+  setFx(i) {
+    this.fx.setEnabled('flash', i === 1)
+    this.sync()
+  },
+
+  setSkip(i) {
+    this.fx.setSkipDuringFast(i === 1)
+    this.sync()
+  },
+
+  setFast(i) {
+    this.fastOn = i === 1
+    this.sync()
+  },
+
+  pickPreset(i) {
+    this.preset = Math.max(0, Math.min(FLASH_PRESETS.length - 1, i))
+    const p = FLASH_PRESETS[this.preset]
+    this.fx.setFlashOptions({ peak: p.peak, frameMs: p.frameMs, frames: FRAMES })
+    this.sync()
+  },
+
+  // 触发一次：返回 false 说明被「闪白关闭」或「快进跳过」拦截
+  fire() {
+    const p = FLASH_PRESETS[this.preset]
+    const ok = this.fx.play('flash', { fast: this.fastOn })
+    if (ok) {
+      this.playCount++
+      this.lastMs = FRAMES.length * p.frameMs
+    } else {
+      this.skipCount++
+    }
+    this.sync()
+  },
+
+  // 连播 3 次：间隔 520ms（大于标准 315ms，不重叠）
+  fire3() {
+    this.clearTimers()
+    this.fire()
+    this.timers.push(setTimeout(() => { this.fire() }, 520))
+    this.timers.push(setTimeout(() => { this.fire() }, 1040))
+  },
+
+  onTap() {},
+  back() { router.back() }
+}
+</script>

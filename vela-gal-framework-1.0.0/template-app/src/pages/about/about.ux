@@ -1,0 +1,79 @@
+<template>
+  <div class="page" onswipe="ban">
+    <text class="title">关于</text>
+    <text class="sub">{{sub}}</text>
+
+    <list id="about-list" class="lst" bounces="true" onswipe="ban">
+      <list-item class="item" for="{{rows}}" tid="ab">
+        <div class="card">
+          <text class="{{$item.c}}">{{$item.t}}</text>
+        </div>
+      </list-item>
+    </list>
+
+    <div class="back" onclick="back" onswipe="ban"><text class="btn-t">返回</text></div>
+  </div>
+</template>
+
+<style>
+  .page { width: 432px; height: 514px; background-color: #14101a; position: relative; }
+  .title { position: absolute; top: 4px; left: 0px; width: 432px; text-align: center;
+           font-size: 22px; color: #ffd8e6; font-weight: bold; }
+  .sub { position: absolute; top: 36px; left: 0px; width: 432px; text-align: center;
+         font-size: 12px; color: #9c8f9b; }
+
+  /* 关于页是一个可滚动的文本页：<list> 的每一行固定 25px。
+     三种行样式高度完全一致（只改颜色），避免条目高度不一致导致排版错乱。 */
+  .lst { position: absolute; top: 58px; left: 0px; width: 432px; height: 400px; }
+  .item { width: 432px; height: 25px; }
+  .card { width: 432px; height: 25px; flex-direction: row; align-items: center;
+          padding-left: 14px; }
+  .r-p { width: 404px; font-size: 15px; color: #d9cdd6; lines: 1; }
+  .r-s { width: 404px; font-size: 15px; color: #ffb3cd; lines: 1; }
+  .r-g { width: 308px; font-size: 6px; color: #14101a; }
+
+  .back { position: absolute; top: 464px; left: 66px; width: 300px; height: 40px;
+          border-radius: 20px; background-color: #32243a;
+          align-items: center; justify-content: center; }
+  .btn-t { font-size: 19px; color: #ffffff; }
+</style>
+
+<script>
+import router from '@system.router'
+import { wrapText } from '../../common/reader.js'
+import { CREDITS, ABOUT_SUB } from '../../common/credits.js'
+
+// 每一行的字符数。字号 15、可用宽 404 → floor(404/15)=26，取 26 保证不折行。
+const CPL = 26
+
+export default {
+  // 统一用 protected，不要用 data（两者不能共存，运行时会抛错）
+  protected: {
+    rows: [],
+    sub: ''
+  },
+
+  onInit() {
+    this.lockTap = 0
+    this.sub = ABOUT_SUB
+    this.build()
+  },
+
+  build() {
+    const rows = []
+    for (let i = 0; i < CREDITS.length; i++) {
+      const kind = CREDITS[i][0]
+      const txt = CREDITS[i][1]
+      if (kind === 'g') { rows.push({ c: 'r-g', t: '' }); continue }
+      const cls = kind === 's' ? 'r-s' : 'r-p'
+      const parts = wrapText(txt, CPL)
+      for (let j = 0; j < parts.length; j++) rows.push({ c: cls, t: parts[j] })
+    }
+    this.rows = rows
+  },
+
+  ban() {},
+  lock() { this.lockTap = Date.now() },
+  back() { this.lock(); router.back() }
+}
+</script>

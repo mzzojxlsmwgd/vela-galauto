@@ -1,0 +1,31 @@
+{
+  "name": "vela-gal-framework",
+  "version": "1.0.0",
+  "description": "红米手表 6（432×514）Vela 快应用的可复用视觉小说框架：CG 视口（16:9 / 放大 / 四向拖动 / 空闲隐藏 UI）、闪白、抖动、选项感知回退、语音适配、设置与存储。核心层零平台依赖，附 Vela 适配层。",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./vela": "./src/vela/index.js"
+  },
+  "files": [
+    "src",
+    "tools",
+    "docs",
+    "README.md",
+    "LICENSE",
+    "NOTICE.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "check": "node --check src/index.js && node --test test/*.test.js"
+  },
+  "keywords": [
+    "vela",
+    "quickapp",
+    "redmi-watch-6",
+    "visual-novel",
+    "framework"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,20 @@
+{
+  "name": "vela-gal-framework",
+  "version": "1.0.0",
+  "files": [
+    "cg.js",
+    "config.js",
+    "fx.js",
+    "index.js",
+    "rollback.js",
+    "settings.js",
+    "storage.js",
+    "text.js",
+    "ui.js",
+    "vela/audio.js",
+    "vela/device.js",
+    "vela/index.js",
+    "vela/storage.js",
+    "voice.js"
+  ]
+}

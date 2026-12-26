@@ -1,0 +1,216 @@
+<template>
+  <div class="page" onswipe="ban">
+    <div class="bgclip"><image class="bg" src="/common/img/bg/rb_night.png"></image></div>
+    <div class="shade"></div>
+
+    <text class="title">抖动选项</text>
+    <text class="sub">fx · shake · 画面层整体偏移，文字层不抖</text>
+    <div class="back" onclick="back" onswipe="ban"><text class="back-t">返回</text></div>
+
+    <!-- 示例舞台：背景与「立绘」都按框架回调的 (x, y) 偏移；标签文字保持不动 -->
+    <div class="stage">
+      <image class="stage-bg" style="left: {{bgLeft}}px; top: {{bgTop}}px;" src="/common/img/stage/shake_bg.png"></image>
+      <image class="stage-sp" style="left: {{spLeft}}px; top: {{spTop}}px;" src="/common/img/stage/shake_sp.png"></image>
+      <text class="stage-note">文字层不抖</text>
+    </div>
+
+    <text class="row-l r1">抖动</text>
+    <div class="pill p1a" style="background-color: {{shBg}};" onclick="setShake(0)" onswipe="ban"><text class="pill-t">关</text></div>
+    <div class="pill p1b" style="background-color: {{shBg2}};" onclick="setShake(1)" onswipe="ban"><text class="pill-t">开</text></div>
+
+    <text class="row-l r2">方向</text>
+    <div class="pill pp p2a" style="background-color: {{ax0Bg}};" onclick="setAxis(0)" onswipe="ban"><text class="pill-t">纵向</text></div>
+    <div class="pill pp p2b" style="background-color: {{ax1Bg}};" onclick="setAxis(1)" onswipe="ban"><text class="pill-t">横向</text></div>
+    <div class="pill pp p2c" style="background-color: {{ax2Bg}};" onclick="setAxis(2)" onswipe="ban"><text class="pill-t">双向</text></div>
+
+    <text class="row-l r3">幅度</text>
+    <div class="pill pp p3a" style="background-color: {{am0Bg}};" onclick="setAmp(0)" onswipe="ban"><text class="pill-t">2px</text></div>
+    <div class="pill pp p3b" style="background-color: {{am1Bg}};" onclick="setAmp(1)" onswipe="ban"><text class="pill-t">4px</text></div>
+    <div class="pill pp p3c" style="background-color: {{am2Bg}};" onclick="setAmp(2)" onswipe="ban"><text class="pill-t">6px</text></div>
+
+    <text class="row-l r4">节奏</text>
+    <div class="pill pp p4a" style="background-color: {{rt0Bg}};" onclick="setRate(0)" onswipe="ban"><text class="pill-t">快</text></div>
+    <div class="pill pp p4b" style="background-color: {{rt1Bg}};" onclick="setRate(1)" onswipe="ban"><text class="pill-t">标准</text></div>
+    <div class="pill pp p4c" style="background-color: {{rt2Bg}};" onclick="setRate(2)" onswipe="ban"><text class="pill-t">慢</text></div>
+
+    <text class="hint1">{{hint1}}</text>
+    <text class="hint2">{{hint2}}</text>
+
+    <div class="btn btn-a" onclick="fire3" onswipe="ban"><text class="btn-t">连播 3 次</text></div>
+    <div class="btn btn-b" onclick="fire" onswipe="ban"><text class="btn-t">播放抖动</text></div>
+  </div>
+</template>
+
+<style>
+  .page { width: 432px; height: 514px; background-color: #05070f; position: relative; overflow: hidden; }
+  .bgclip { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px; overflow: hidden; }
+  .bg { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px; object-fit: fill; }
+  .shade { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px;
+           background-color: rgba(5, 7, 15, 0.62); }
+
+  .title { position: absolute; top: 12px; left: 60px; width: 220px; height: 30px;
+           font-size: 21px; color: #f2f6ff; font-weight: bold; lines: 1; }
+  .sub { position: absolute; top: 46px; left: 60px; width: 260px; height: 18px;
+         font-size: 12px; color: #8fa3c8; lines: 1; }
+  .back { position: absolute; top: 32px; left: 328px; width: 64px; height: 34px; border-radius: 17px;
+          background-color: rgba(255, 255, 255, 0.10); align-items: center; justify-content: center; }
+  .back-t { font-size: 16px; color: #f2f6ff; }
+
+  .stage { position: absolute; top: 78px; left: 40px; width: 352px; height: 164px;
+           border-radius: 16px; overflow: hidden; background-color: #0b1020; }
+  .stage-bg { position: absolute; left: 0px; top: 0px; width: 352px; height: 164px; object-fit: fill; }
+  .stage-sp { position: absolute; left: 216px; top: 12px; width: 120px; height: 140px; object-fit: contain; }
+  .stage-note { position: absolute; left: 12px; top: 10px; height: 24px; padding-left: 8px; padding-right: 8px;
+                border-radius: 12px; background-color: rgba(0, 0, 0, 0.58); font-size: 13px; color: #ffffff; }
+
+  .row-l { position: absolute; left: 40px; width: 104px; height: 24px; font-size: 15px; color: #cfe0ff; lines: 1; }
+  .r1 { top: 256px; } .r2 { top: 292px; } .r3 { top: 328px; } .r4 { top: 364px; }
+
+  .pill { position: absolute; width: 52px; height: 30px; border-radius: 15px;
+          background-color: #1b2440; align-items: center; justify-content: center; }
+  .pp { width: 64px; }
+  .pill-t { font-size: 15px; color: #ffffff; }
+  .p1a { left: 148px; top: 252px; } .p1b { left: 206px; top: 252px; }
+  .p2a { left: 148px; top: 288px; } .p2b { left: 216px; top: 288px; } .p2c { left: 284px; top: 288px; }
+  .p3a { left: 148px; top: 324px; } .p3b { left: 216px; top: 324px; } .p3c { left: 284px; top: 324px; }
+  .p4a { left: 148px; top: 360px; } .p4b { left: 216px; top: 360px; } .p4c { left: 284px; top: 360px; }
+
+  .hint1 { position: absolute; top: 398px; left: 40px; width: 352px; height: 20px;
+           font-size: 13px; color: #cfe0ff; lines: 1; }
+  .hint2 { position: absolute; top: 418px; left: 40px; width: 352px; height: 18px;
+           font-size: 12px; color: #8fa3c8; lines: 1; }
+
+  .btn { position: absolute; top: 452px; height: 42px; border-radius: 21px;
+         align-items: center; justify-content: center; }
+  .btn-a { left: 40px; width: 150px; background-color: #223056; }
+  .btn-b { left: 198px; width: 194px; background-color: #c98a3a; }
+  .btn-t { font-size: 17px; color: #ffffff; }
+</style>
+
+<script>
+import router from '@system.router'
+import { defineConfig, createFxController } from '../../framework/index.js'
+import { SHAKE_AXES, SHAKE_AMPS, SHAKE_RATES, SHAKE_FRAMES } from '../../common/demo.js'
+
+const CFG = defineConfig({
+    fx: { shake: { enabled: true, axis: 'y', amplitude: 4, frameMs: 32 }, skipDuringFast: true }
+})
+const OFF = '#1b2440'
+const ON = '#c98a3a'
+const ON_PRE = '#3f78d8'
+
+export default {
+  protected: {
+    bgLeft: 0, bgTop: 0, spLeft: 216, spTop: 12,
+    shBg: ON, shBg2: OFF,
+    ax0Bg: ON_PRE, ax1Bg: OFF, ax2Bg: OFF,
+    am0Bg: OFF, am1Bg: ON_PRE, am2Bg: OFF,
+    rt0Bg: OFF, rt1Bg: ON_PRE, rt2Bg: OFF,
+    hint1: '', hint2: ''
+  },
+
+  onInit() {
+    this.axisIdx = 0
+    this.ampIdx = 1
+    this.rateIdx = 1
+    this.playCount = 0
+    this.skipCount = 0
+    this.lastMs = 0
+    this.timers = []
+    this.fx = createFxController({
+      config: CFG,
+      onShift: (x, y) => {
+        this.bgLeft = x
+        this.bgTop = y
+        this.spLeft = 216 + x
+        this.spTop = 12 + y
+      }
+    })
+    this.sync()
+  },
+
+  onHide() { this.clearTimers() },
+  onDestroy() {
+    this.clearTimers()
+    if (this.fx) this.fx.stop()
+  },
+
+  clearTimers() {
+    if (!this.timers) return
+    for (let i = 0; i < this.timers.length; i++) clearTimeout(this.timers[i])
+    this.timers = []
+  },
+
+  sync() {
+    const st = this.fx.getState()
+    this.shBg = st.shakeEnabled ? ON : OFF
+    this.shBg2 = st.shakeEnabled ? OFF : ON
+    this.ax0Bg = this.axisIdx === 0 ? ON_PRE : OFF
+    this.ax1Bg = this.axisIdx === 1 ? ON_PRE : OFF
+    this.ax2Bg = this.axisIdx === 2 ? ON_PRE : OFF
+    this.am0Bg = this.ampIdx === 0 ? ON_PRE : OFF
+    this.am1Bg = this.ampIdx === 1 ? ON_PRE : OFF
+    this.am2Bg = this.ampIdx === 2 ? ON_PRE : OFF
+    this.rt0Bg = this.rateIdx === 0 ? ON_PRE : OFF
+    this.rt1Bg = this.rateIdx === 1 ? ON_PRE : OFF
+    this.rt2Bg = this.rateIdx === 2 ? ON_PRE : OFF
+    const ax = SHAKE_AXES[this.axisIdx]
+    const amp = SHAKE_AMPS[this.ampIdx]
+    const rate = SHAKE_RATES[this.rateIdx]
+    this.hint1 = ax.name + ' · 幅度 ' + amp + 'px · 8 帧 × ' + rate.ms + 'ms ≈ ' + (SHAKE_FRAMES * rate.ms) + 'ms'
+    this.hint2 = '已播放 ' + this.playCount + ' · 跳过 ' + this.skipCount +
+      (this.lastMs ? ' · 上次 ' + this.lastMs + 'ms' : '')
+  },
+
+  applyOptions() {
+    this.fx.setShakeOptions({
+      axis: SHAKE_AXES[this.axisIdx].id,
+      amplitude: SHAKE_AMPS[this.ampIdx],
+      frameMs: SHAKE_RATES[this.rateIdx].ms
+    })
+    this.sync()
+  },
+
+  setShake(i) {
+    this.fx.setEnabled('shake', i === 1)
+    this.sync()
+  },
+
+  setAxis(i) {
+    this.axisIdx = Math.max(0, Math.min(SHAKE_AXES.length - 1, i))
+    this.applyOptions()
+  },
+
+  setAmp(i) {
+    this.ampIdx = Math.max(0, Math.min(SHAKE_AMPS.length - 1, i))
+    this.applyOptions()
+  },
+
+  setRate(i) {
+    this.rateIdx = Math.max(0, Math.min(SHAKE_RATES.length - 1, i))
+    this.applyOptions()
+  },
+
+  fire() {
+    const rate = SHAKE_RATES[this.rateIdx]
+    const ok = this.fx.play('shake', { fast: false })
+    if (ok) {
+      this.playCount++
+      this.lastMs = SHAKE_FRAMES * rate.ms
+    } else {
+      this.skipCount++
+    }
+    this.sync()
+  },
+
+  // 连播 3 次：间隔 420ms（最慢 8×48=384ms，不重叠）
+  fire3() {
+    this.clearTimers()
+    this.fire()
+    this.timers.push(setTimeout(() => { this.fire() }, 420))
+    this.timers.push(setTimeout(() => { this.fire() }, 840))
+  },
+
+  back() { router.back() }
+}
+</script>

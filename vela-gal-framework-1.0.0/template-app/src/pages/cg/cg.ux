@@ -1,0 +1,525 @@
+<template>
+  <!-- 根节点不挂 onswipe：那会把手势整个吃掉。 -->
+  <div class="page">
+    <text class="title">CG 鉴赏</text>
+    <text class="sub">已解锁 {{openCount}} / {{total}} 组 · 点按查看</text>
+
+    <list class="lst" bounces="true" onswipe="ban">
+      <list-item class="item" for="{{rows}}" tid="gid" onclick="open($idx)" onswipe="ban">
+        <div class="card">
+          <image class="thumb" src="{{$item.th}}" if="{{$item.ok}}"></image>
+          <div class="lock" if="{{!$item.ok}}">
+            <text class="lock-t">?</text>
+          </div>
+          <text class="nm">{{$item.n}}</text>
+          <text class="st">{{$item.st}}</text>
+        </div>
+      </list-item>
+    </list>
+
+    <div class="back" onclick="back" onswipe="ban"><text class="btn-t">返回</text></div>
+
+    <!-- 大图查看
+         CG 是完整的 16:9 图（960×540）。初始按 16:9 铺满屏幕宽度：432×243，
+         左右侧边紧贴屏幕边缘、上下居中。点「放大」进入放大模式（1.0×~3.0×），
+         可拖滑块或点 − / + 调大小；放大后按住画面上下左右四个方向拖动浏览。
+         任何触控都会唤醒 UI，连续 2 秒无触控自动隐藏全部 UI。
+
+         ⚠️ .big 必须显式写 object-fit，否则 Vela 的 <image> 会按原始尺寸画。 -->
+    <div class="viewer" if="{{viewing}}">
+      <div class="stage" onclick="onStageClick"
+           ontouchstart="onTouchStart" ontouchmove="onTouchMove"
+           ontouchend="onTouchEnd" ontouchcancel="onTouchEnd"
+           onswipe="onStageSwipe">
+        <image class="big" style="{{cgStyle}}" src="{{bigSrc}}"></image>
+      </div>
+
+      <div class="vtop" if="{{uiShown}}">
+        <text class="vname">{{vName}}</text>
+        <text class="vnum">{{pageNo}} / {{pageAll}}</text>
+      </div>
+
+      <div class="vclose" if="{{uiShown}}" onclick="closeView" onswipe="ban"><text class="vclose-t">关闭</text></div>
+
+      <!-- 放大模式：− / 滑块 / + 与当前倍数 -->
+      <div class="zpanel" if="{{uiShown && zoomed}}">
+        <div class="zbtn" onclick="zoomOut" onswipe="ban"><text class="zbtn-t">−</text></div>
+        <div class="ztrack" ontouchstart="onSliderStart" ontouchmove="onSliderMove"
+             ontouchend="onTouchEnd" ontouchcancel="onTouchEnd" onswipe="ban">
+          <div class="zrail"></div>
+          <div class="zfill" style="{{zFillStyle}}"></div>
+          <div class="zknob" style="{{zKnobStyle}}"></div>
+        </div>
+        <div class="zbtn zbtn-p" onclick="zoomIn" onswipe="ban"><text class="zbtn-t">+</text></div>
+        <text class="zval">{{scaleText}}</text>
+      </div>
+
+      <div class="vbar" if="{{uiShown}}">
+        <div class="vbtn" if="{{pageAll > 1}}" onclick="prev" onswipe="ban"><text class="vbtn-t">‹</text></div>
+        <div class="vbtn vbtn-z" onclick="toggleZoom" onswipe="ban"><text class="vbtn-zt">{{zoomLabel}}</text></div>
+        <div class="vbtn" if="{{pageAll > 1}}" onclick="next" onswipe="ban"><text class="vbtn-t">›</text></div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style>
+  .page { width: 432px; height: 514px; background-color: #14101a; position: relative; }
+  .title { position: absolute; top: 12px; left: 0px; width: 432px; text-align: center;
+           font-size: 24px; color: #ffd8e6; font-weight: bold; }
+  .sub { position: absolute; top: 44px; left: 0px; width: 432px; text-align: center;
+         font-size: 14px; color: #9c8f9b; }
+
+  .lst { position: absolute; top: 68px; left: 0px; width: 432px; height: 392px; }
+
+  .item { width: 432px; height: 92px; }
+  .card { width: 404px; height: 80px; margin-left: 14px; margin-top: 6px; border-radius: 16px;
+          background-color: #241c2c; flex-direction: row; align-items: center;
+          padding-left: 10px; padding-right: 14px; }
+  /* object-fit 是防呆：Vela 的 <image> 默认按原始像素尺寸画，
+     源图尺寸万一和框不一致就会只占一块。缩略图就是 120×68，写上是保险。 */
+  .thumb { width: 120px; height: 68px; border-radius: 8px; object-fit: cover; }
+  .lock { width: 120px; height: 68px; border-radius: 8px; background-color: #191320;
+          align-items: center; justify-content: center; }
+  .lock-t { font-size: 30px; color: #4c4055; }
+  .nm { font-size: 21px; color: #ffe6ef; width: 220px; margin-left: 12px; lines: 1; }
+  .st { font-size: 14px; color: #9c8f9b; width: 44px; text-align: right; }
+
+  .back { position: absolute; top: 464px; left: 66px; width: 300px; height: 40px;
+          border-radius: 20px; background-color: #32243a;
+          align-items: center; justify-content: center; }
+  .btn-t { font-size: 19px; color: #ffffff; }
+
+  .viewer { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px;
+            background-color: #000000; overflow: hidden; }
+  /* 舞台铺满整屏，承接触摸 / 滑动 / 点击；图片超出部分裁在这里 */
+  .stage { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px;
+           background-color: #000000; overflow: hidden; }
+  /* 初始 16:9：432×243，左右紧贴屏幕边缘、上下居中。
+     放大后由 cgStyle 覆盖 left / top / width / height。 */
+  .big { position: absolute; top: 136px; left: 0px; width: 432px; height: 243px;
+         object-fit: fill; }
+
+  /* 左上标题条：纵向位置保持原位（top 10），只横向右移到 60；宽度缩到 260 给关闭按钮让位 */
+  .vtop { position: absolute; top: 10px; left: 60px; width: 260px; height: 34px;
+          border-radius: 17px; background-color: rgba(0, 0, 0, 0.55);
+          flex-direction: row; align-items: center; padding-left: 14px; padding-right: 10px; }
+  .vname { font-size: 16px; color: #ffe6ef; lines: 1; }
+  .vnum { font-size: 15px; color: #d8cbd2; margin-left: 8px; }
+
+  .vclose { position: absolute; top: 32px; left: 328px; width: 64px; height: 34px;
+            border-radius: 17px; background-color: rgba(0, 0, 0, 0.62);
+            align-items: center; justify-content: center; }
+  .vclose-t { font-size: 17px; color: #ffe6ef; }
+
+  /* 放大模式面板：底栏上方一行，左 − / 中间滑轨 / 右 + / 倍数 */
+  .zpanel { position: absolute; top: 384px; left: 40px; width: 352px; height: 48px;
+            border-radius: 24px; background-color: rgba(0, 0, 0, 0.62); }
+  .zbtn { position: absolute; top: 5px; left: 10px; width: 44px; height: 38px;
+          border-radius: 19px; background-color: #32243a;
+          align-items: center; justify-content: center; }
+  .zbtn-p { left: 228px; }
+  .zbtn-t { font-size: 22px; color: #ffffff; }
+  .ztrack { position: absolute; top: 2px; left: 60px; width: 164px; height: 44px; }
+  .zrail { position: absolute; top: 19px; left: 0px; width: 164px; height: 6px;
+           border-radius: 3px; background-color: rgba(255, 255, 255, 0.28); }
+  .zfill { position: absolute; top: 19px; left: 0px; width: 6px; height: 6px;
+           border-radius: 3px; background-color: #ffd8e6; }
+  .zknob { position: absolute; top: 11px; left: 0px; width: 22px; height: 22px;
+           border-radius: 11px; background-color: #ffe6ef; }
+  .zval { position: absolute; top: 13px; left: 276px; width: 66px; height: 22px;
+          font-size: 14px; color: #ffe6ef; text-align: center; }
+
+  .vbar { position: absolute; top: 440px; left: 40px; width: 352px; height: 42px;
+          border-radius: 21px; background-color: rgba(0, 0, 0, 0.62);
+          flex-direction: row; align-items: center; justify-content: space-around; }
+  .vbtn { width: 72px; height: 38px; border-radius: 19px; background-color: #32243a;
+          align-items: center; justify-content: center; }
+  .vbtn-z { width: 96px; }
+  .vbtn-t { font-size: 22px; color: #ffffff; }
+  .vbtn-zt { font-size: 17px; color: #ffe6ef; }
+</style>
+
+<script>
+import router from '@system.router'
+import prompt from '@system.prompt'
+import { CGG } from '../../common/cglist.js'
+import { IMG } from '../../common/assets.js'
+import { loadSeen } from '../../common/reader.js'
+
+const SCREEN_W = 432
+const SCREEN_H = 514
+const CG_H = 243                 // 16:9：432 × 9 / 16（初始宽度铺满屏幕）
+const ZOOM_MIN = 1.0
+const ZOOM_MAX = 3.0
+const ZOOM_ENTER = 2.5           // 点「放大」后先到这个倍数（高度也超出屏幕，四向都能拖）
+const ZOOM_STEP = 0.25
+const PAN_GAIN = 2.0             // 屏幕窄，手指行程有限，拖动放大一点才拖得动全图
+const SLIDER_RANGE = 164         // 滑轨宽（.zrail 宽度，随面板内缩同步改）
+const SLIDER_TRAVEL = 142        // 滑轨宽 - 滑块 22
+const UI_IDLE_MS = 2000          // 连续 2 秒无触控自动隐藏 UI
+const SWIPE_STEP = 140           // touchmove 不派发时的滑动兜底步长
+
+// 触摸事件的坐标字段各版本不统一，挨个试。
+function readX(e) {
+  if (!e) return null
+  let p = null
+  if (e.touches && e.touches.length) p = e.touches[0]
+  else if (e.changedTouches && e.changedTouches.length) p = e.changedTouches[0]
+  else p = e
+  if (!p) return null
+  if (typeof p.clientX === 'number') return p.clientX
+  if (typeof p.pageX === 'number') return p.pageX
+  if (typeof p.x === 'number') return p.x
+  if (typeof p.offsetX === 'number') return p.offsetX
+  return null
+}
+
+function readY(e) {
+  if (!e) return null
+  let p = null
+  if (e.touches && e.touches.length) p = e.touches[0]
+  else if (e.changedTouches && e.changedTouches.length) p = e.changedTouches[0]
+  else p = e
+  if (!p) return null
+  if (typeof p.clientY === 'number') return p.clientY
+  if (typeof p.pageY === 'number') return p.pageY
+  if (typeof p.y === 'number') return p.y
+  if (typeof p.offsetY === 'number') return p.offsetY
+  return null
+}
+
+function readDir(e) {
+  if (!e) return ''
+  if (typeof e.direction === 'string') return e.direction
+  if (e.detail && typeof e.detail.direction === 'string') return e.detail.direction
+  if (e.target && typeof e.target.direction === 'string') return e.target.direction
+  return ''
+}
+
+export default {
+  // 统一用 protected，不要用 data（两者不能共存，运行时会抛错）
+  protected: {
+    rows: [],
+    openCount: 0,
+    total: 0,
+    viewing: false,
+    bigSrc: '',
+    cgStyle: 'left: 0px; top: 136px; width: 432px; height: 243px;',
+    uiShown: false,
+    zoomed: false,
+    zoomLabel: '放大',
+    scaleText: '1.0×',
+    zFillStyle: 'width: 0px;',
+    zKnobStyle: 'left: 0px;',
+    vName: '',
+    pageNo: 1,
+    pageAll: 1
+  },
+
+  onInit() {
+    this.seen = {}
+    this.groups = CGG || []
+    this.curGroup = -1
+    this.curPage = 0
+    this.lockTap = 0
+    this.scale = 1
+    this.imgLeft = 0
+    this.imgTop = 136
+    this.imgW = 432
+    this.imgH = 243
+    this.touching = false
+    this.moved = false
+    this.touchX = null
+    this.touchY = null
+    this.touchLeft = 0
+    this.touchTop = 0
+    this.sliderX = null
+    this.sliderScale = 1
+    this.uiTimer = null
+    loadSeen((list) => {
+      for (let i = 0; i < list.length; i++) this.seen[list[i]] = 1
+      this.build()
+    })
+  },
+
+  onHide() { this.clearUiTimer() },
+  onDestroy() { this.clearUiTimer() },
+
+  clearUiTimer() {
+    if (this.uiTimer) { clearTimeout(this.uiTimer); this.uiTimer = null }
+  },
+
+  // 任何触控都唤醒 UI 并重新计时；连续 2 秒无触控就隐藏
+  bumpUi() {
+    this.clearUiTimer()
+    if (!this.uiShown) this.uiShown = true
+    this.uiTimer = setTimeout(() => {
+      this.uiTimer = null
+      if (this.touching) { this.bumpUi(); return }
+      this.uiShown = false
+    }, UI_IDLE_MS)
+  },
+
+  build() {
+    const rows = []
+    let open = 0
+    for (let i = 0; i < this.groups.length; i++) {
+      const g = this.groups[i]
+      const ok = this.anySeen(g)
+      if (ok) open++
+      rows.push({
+        gi: i,
+        th: g.th,
+        n: g.n,
+        ok: ok,
+        st: ok ? (g.im.length + ' 张') : '未解锁'
+      })
+    }
+    this.rows = rows
+    this.openCount = open
+    this.total = this.groups.length
+  },
+
+  ban() {},
+  lock() { this.lockTap = Date.now() },
+
+  // 组内任意一张看过就算解锁（差分组只要看到过其中一张，
+  // 就能把这一组翻完）
+  anySeen(g) {
+    const im = g.im || []
+    for (let i = 0; i < im.length; i++) {
+      if (this.seen[im[i]]) return true
+    }
+    return !!this.seen[g.u]
+  },
+
+  open(i) {
+    this.lock()
+    const row = this.rows[i]
+    const gi = row && row.gi !== undefined ? row.gi : i
+    const g = this.groups[gi]
+    if (!g) return
+    if (!this.anySeen(g)) {
+      prompt.showToast({ message: '还没在剧情里看到这一组' })
+      return
+    }
+    this.curGroup = gi
+    this.curPage = 0
+    this.vName = g.n
+    this.pageAll = g.im.length
+    this.showPage()
+    this.viewing = true
+    this.bumpUi()
+  },
+
+  showPage() {
+    const g = this.groups[this.curGroup]
+    if (!g) return
+    this.bigSrc = IMG[g.im[this.curPage]] || ''
+    this.pageNo = this.curPage + 1
+    // 换图回到初始状态：16:9 铺满宽度、退出放大模式
+    this.zoomed = false
+    this.zoomLabel = '放大'
+    this.scale = 1
+    this.touching = false
+    this.moved = false
+    this.touchX = null
+    this.touchY = null
+    this.sliderX = null
+    this.setPos(0, 0)
+    this.syncZoomUi()
+  },
+
+  // 按当前 scale 摆放图片，并把位置夹在屏幕内（图比屏幕小的方向居中）
+  setPos(l, t) {
+    const w = Math.round(SCREEN_W * this.scale)
+    const h = Math.round(CG_H * this.scale)
+    let nl, nt
+    if (w <= SCREEN_W) {
+      nl = Math.round((SCREEN_W - w) / 2)
+    } else {
+      nl = Math.round(l)
+      if (nl > 0) nl = 0
+      if (nl < SCREEN_W - w) nl = SCREEN_W - w
+    }
+    if (h <= SCREEN_H) {
+      nt = Math.round((SCREEN_H - h) / 2)
+    } else {
+      nt = Math.round(t)
+      if (nt > 0) nt = 0
+      if (nt < SCREEN_H - h) nt = SCREEN_H - h
+    }
+    this.imgLeft = nl
+    this.imgTop = nt
+    this.imgW = w
+    this.imgH = h
+    this.cgStyle = 'left: ' + nl + 'px; top: ' + nt + 'px; width: ' + w + 'px; height: ' + h + 'px;'
+  },
+
+  // 缩放：以屏幕中心为锚点，缩放前后屏幕中心对着图上的同一点
+  setScale(s) {
+    let ns = s
+    if (ns < ZOOM_MIN) ns = ZOOM_MIN
+    if (ns > ZOOM_MAX) ns = ZOOM_MAX
+    if (Math.abs(ns - this.scale) < 0.0005) {
+      this.syncZoomUi()
+      return
+    }
+    const cx = (SCREEN_W / 2 - this.imgLeft) / this.imgW
+    const cy = (SCREEN_H / 2 - this.imgTop) / this.imgH
+    this.scale = ns
+    const w = Math.round(SCREEN_W * ns)
+    const h = Math.round(CG_H * ns)
+    this.setPos(SCREEN_W / 2 - cx * w, SCREEN_H / 2 - cy * h)
+    this.syncZoomUi()
+  },
+
+  syncZoomUi() {
+    const ratio = (this.scale - ZOOM_MIN) / (ZOOM_MAX - ZOOM_MIN)
+    let fw = Math.round(ratio * SLIDER_RANGE)
+    if (fw < 2 && ratio > 0) fw = 2
+    this.zFillStyle = 'width: ' + fw + 'px;'
+    this.zKnobStyle = 'left: ' + Math.round(ratio * SLIDER_TRAVEL) + 'px;'
+    const v = Math.round(this.scale * 100) / 100
+    this.scaleText = (v % 1 === 0 ? v.toFixed(1) : String(v)) + '×'
+  },
+
+  toggleZoom() {
+    this.lock()
+    this.bumpUi()
+    if (this.zoomed) {
+      this.zoomed = false
+      this.zoomLabel = '放大'
+      this.setScale(ZOOM_MIN)
+    } else {
+      this.zoomed = true
+      this.zoomLabel = '还原'
+      this.setScale(ZOOM_ENTER)
+    }
+  },
+
+  zoomIn() {
+    this.lock()
+    this.bumpUi()
+    this.setScale(this.scale + ZOOM_STEP)
+  },
+
+  zoomOut() {
+    this.lock()
+    this.bumpUi()
+    this.setScale(this.scale - ZOOM_STEP)
+  },
+
+  // ---- 放大模式滑块：相对起手位置拖动（不依赖坐标原点，各固件都稳）
+  onSliderStart(e) {
+    this.touching = true
+    this.sliderX = readX(e)
+    this.sliderScale = this.scale
+    this.bumpUi()
+  },
+
+  onSliderMove(e) {
+    if (this.sliderX === null) return
+    const x = readX(e)
+    if (x === null) return
+    const d = (x - this.sliderX) / SLIDER_TRAVEL * (ZOOM_MAX - ZOOM_MIN)
+    this.setScale(this.sliderScale + d)
+    this.bumpUi()
+  },
+
+  // ---- 画面拖动：放大后上下左右四个方向都能拖
+  onTouchStart(e) {
+    this.touching = true
+    this.moved = false
+    const x = readX(e)
+    const y = readY(e)
+    if (x !== null && y !== null) {
+      this.touchX = x
+      this.touchY = y
+      this.touchLeft = this.imgLeft
+      this.touchTop = this.imgTop
+    } else {
+      this.touchX = null
+    }
+    this.bumpUi()
+  },
+
+  onTouchMove(e) {
+    this.touching = true
+    const x = readX(e)
+    const y = readY(e)
+    if (x === null || y === null || this.touchX === null) { this.bumpUi(); return }
+    const dx = x - this.touchX
+    const dy = y - this.touchY
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) this.moved = true
+    if (this.scale > ZOOM_MIN + 0.001) {
+      this.setPos(this.touchLeft + dx * PAN_GAIN, this.touchTop + dy * PAN_GAIN)
+    }
+    this.bumpUi()
+  },
+
+  onTouchEnd() {
+    this.touching = false
+    this.touchX = null
+    this.touchY = null
+    this.sliderX = null
+    this.bumpUi()
+  },
+
+  onStageClick() {
+    this.bumpUi()
+  },
+
+  // 兜底：万一 touchmove 在某些固件上不派发，滑动也能按方向挪一段
+  onStageSwipe(e) {
+    this.bumpUi()
+    if (this.moved) { this.moved = false; return }
+    if (this.scale <= ZOOM_MIN + 0.001) return
+    const dir = readDir(e)
+    let l = this.imgLeft
+    let t = this.imgTop
+    if (dir === 'left') l -= SWIPE_STEP
+    else if (dir === 'right') l += SWIPE_STEP
+    else if (dir === 'up') t -= SWIPE_STEP
+    else if (dir === 'down') t += SWIPE_STEP
+    else return
+    this.setPos(l, t)
+  },
+
+  prev() {
+    this.lock()
+    const g = this.groups[this.curGroup]
+    if (!g) return
+    this.curPage = (this.curPage - 1 + g.im.length) % g.im.length
+    this.showPage()
+    this.bumpUi()
+  },
+
+  next() {
+    this.lock()
+    const g = this.groups[this.curGroup]
+    if (!g) return
+    this.curPage = (this.curPage + 1) % g.im.length
+    this.showPage()
+    this.bumpUi()
+  },
+
+  closeView() {
+    this.lock()
+    this.clearUiTimer()
+    this.viewing = false
+    this.uiShown = false
+    this.zoomed = false
+    this.zoomLabel = '放大'
+    this.bigSrc = ''
+    this.vName = ''
+    this.touching = false
+    this.touchX = null
+    this.sliderX = null
+    this.scale = 1
+  },
+
+  back() { router.back() }
+}
+</script>

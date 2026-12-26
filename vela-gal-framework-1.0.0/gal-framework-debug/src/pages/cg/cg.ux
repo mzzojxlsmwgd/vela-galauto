@@ -1,0 +1,326 @@
+<template>
+  <div class="page" onswipe="ban">
+    <text class="title">CG 鉴赏</text>
+    <text class="sub">{{total}} 组 · {{picCount}} 张 16:9 测试图 · 点按查看</text>
+    <div class="back" onclick="back" onswipe="ban"><text class="back-t">返回</text></div>
+
+    <list class="lst" bounces="true" onswipe="ban">
+      <list-item class="item" type="default" for="{{rows}}" tid="gid" onclick="open($idx)" onswipe="ban">
+        <div class="card">
+          <image class="thumb" src="{{$item.th}}" if="{{$item.th}}"></image>
+          <text class="nm">{{$item.n}}</text>
+          <text class="st">{{$item.st}}</text>
+        </div>
+      </list-item>
+    </list>
+
+    <text class="tip">点按任一组进入查看器 · 放大 1.0×~3.0×</text>
+
+    <!-- 大图查看器（全部几何由框架 createCgViewport 计算）
+         初始 16:9 铺满屏宽（432×243，上下居中）；点「放大」到 2.5× 并显示滑块面板；
+         放大后四向拖动；任何触控唤醒 UI，连续 2 秒无触控自动隐藏全部 UI。 -->
+    <div class="viewer" if="{{viewing}}">
+      <div class="stage" onclick="onStageClick"
+           ontouchstart="onTouchStart" ontouchmove="onTouchMove"
+           ontouchend="onTouchEnd" ontouchcancel="onTouchEnd"
+           onswipe="onStageSwipe">
+        <image class="big" style="{{cgStyle}}" src="{{bigSrc}}"></image>
+      </div>
+
+      <div class="vtop" if="{{uiShown}}">
+        <text class="vname">{{vName}}</text>
+        <text class="vnum">{{pageNo}} / {{pageAll}}</text>
+      </div>
+
+      <div class="vclose" if="{{uiShown}}" onclick="closeView" onswipe="ban"><text class="vclose-t">关闭</text></div>
+
+      <div class="zpanel" if="{{uiShown && zoomed}}">
+        <div class="zbtn" onclick="zoomOut" onswipe="ban"><text class="zbtn-t">−</text></div>
+        <div class="ztrack" ontouchstart="onSliderStart" ontouchmove="onSliderMove"
+             ontouchend="onTouchEnd" ontouchcancel="onTouchEnd" onswipe="ban">
+          <div class="zrail"></div>
+          <div class="zfill" style="{{zFillStyle}}"></div>
+          <div class="zknob" style="{{zKnobStyle}}"></div>
+        </div>
+        <div class="zbtn zbtn-p" onclick="zoomIn" onswipe="ban"><text class="zbtn-t">+</text></div>
+        <text class="zval">{{scaleText}}</text>
+      </div>
+
+      <div class="vbar" if="{{uiShown}}">
+        <div class="vbtn" if="{{pageAll > 1}}" onclick="prev" onswipe="ban"><text class="vbtn-t">‹</text></div>
+        <div class="vbtn vbtn-z" onclick="toggleZoom" onswipe="ban"><text class="vbtn-zt">{{zoomLabel}}</text></div>
+        <div class="vbtn" if="{{pageAll > 1}}" onclick="next" onswipe="ban"><text class="vbtn-t">›</text></div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style>
+  .page { width: 432px; height: 514px; background-color: #070a16; position: relative; overflow: hidden; }
+
+  .title { position: absolute; top: 12px; left: 60px; width: 220px; height: 30px;
+           font-size: 21px; color: #f2f6ff; font-weight: bold; lines: 1; }
+  .sub { position: absolute; top: 46px; left: 60px; width: 260px; height: 18px;
+         font-size: 12px; color: #8fa3c8; lines: 1; }
+  .back { position: absolute; top: 32px; left: 328px; width: 64px; height: 34px; border-radius: 17px;
+          background-color: rgba(255, 255, 255, 0.10); align-items: center; justify-content: center; }
+  .back-t { font-size: 16px; color: #f2f6ff; }
+
+  .lst { position: absolute; top: 80px; left: 0px; width: 432px; height: 380px; }
+  .item { width: 432px; height: 92px; }
+  .card { width: 404px; height: 80px; margin-left: 14px; margin-top: 6px; border-radius: 16px;
+          background-color: #141c34; flex-direction: row; align-items: center;
+          padding-left: 10px; padding-right: 14px; }
+  .thumb { width: 120px; height: 68px; border-radius: 8px; object-fit: cover; }
+  .nm { font-size: 20px; color: #eaf1ff; width: 210px; margin-left: 14px; lines: 1; }
+  .st { font-size: 13px; color: #8fa3c8; width: 40px; text-align: right; }
+
+  .tip { position: absolute; top: 470px; left: 40px; width: 352px; height: 18px; text-align: center;
+         font-size: 12px; color: #8fa3c8; lines: 1; }
+
+  /* 查看器 */
+  .viewer { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px;
+            background-color: #000000; overflow: hidden; }
+  .stage { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px;
+           background-color: #000000; overflow: hidden; }
+  .big { position: absolute; top: 136px; left: 0px; width: 432px; height: 243px; object-fit: fill; }
+
+  .vtop { position: absolute; top: 10px; left: 60px; width: 260px; height: 34px;
+          border-radius: 17px; background-color: rgba(0, 0, 0, 0.55);
+          flex-direction: row; align-items: center; padding-left: 14px; padding-right: 10px; }
+  .vname { font-size: 16px; color: #eaf1ff; lines: 1; }
+  .vnum { font-size: 15px; color: #b9c6e0; margin-left: 8px; }
+
+  .vclose { position: absolute; top: 32px; left: 328px; width: 64px; height: 34px;
+            border-radius: 17px; background-color: rgba(0, 0, 0, 0.62);
+            align-items: center; justify-content: center; }
+  .vclose-t { font-size: 17px; color: #eaf1ff; }
+
+  .zpanel { position: absolute; top: 384px; left: 40px; width: 352px; height: 48px;
+            border-radius: 24px; background-color: rgba(0, 0, 0, 0.62); }
+  .zbtn { position: absolute; top: 5px; left: 10px; width: 44px; height: 38px;
+          border-radius: 19px; background-color: #223056;
+          align-items: center; justify-content: center; }
+  .zbtn-p { left: 228px; }
+  .zbtn-t { font-size: 22px; color: #ffffff; }
+  .ztrack { position: absolute; top: 2px; left: 60px; width: 164px; height: 44px; }
+  .zrail { position: absolute; top: 19px; left: 0px; width: 164px; height: 6px;
+           border-radius: 3px; background-color: rgba(255, 255, 255, 0.28); }
+  .zfill { position: absolute; top: 19px; left: 0px; width: 6px; height: 6px;
+           border-radius: 3px; background-color: #8fd3ff; }
+  .zknob { position: absolute; top: 11px; left: 0px; width: 22px; height: 22px;
+           border-radius: 11px; background-color: #eaf1ff; }
+  .zval { position: absolute; top: 13px; left: 276px; width: 66px; height: 22px;
+          font-size: 14px; color: #eaf1ff; text-align: center; }
+
+  .vbar { position: absolute; top: 440px; left: 40px; width: 352px; height: 42px;
+          border-radius: 21px; background-color: rgba(0, 0, 0, 0.62);
+          flex-direction: row; align-items: center; justify-content: space-around; }
+  .vbtn { width: 72px; height: 38px; border-radius: 19px; background-color: #223056;
+          align-items: center; justify-content: center; }
+  .vbtn-z { width: 96px; background-color: #3f78d8; }
+  .vbtn-t { font-size: 22px; color: #ffffff; }
+  .vbtn-zt { font-size: 17px; color: #ffffff; }
+</style>
+
+<script>
+import router from '@system.router'
+import {
+  defineConfig, createCgViewport, createIdleWatcher, readX, readY, readDir
+} from '../../framework/index.js'
+import { CG_GROUPS } from '../../common/demo.js'
+
+const CFG = defineConfig({
+    cg: {
+      zoomMin: 1.0, zoomMax: 3.0, zoomEnter: 2.5, zoomStep: 0.25,
+      panGain: 2.0, sliderRange: 164, sliderTravel: 142, idleMs: 2000, swipeStep: 140
+    }
+})
+
+export default {
+  protected: {
+    rows: [],
+    total: 0,
+    picCount: 0,
+    viewing: false,
+    bigSrc: '',
+    cgStyle: 'left: 0px; top: 136px; width: 432px; height: 243px;',
+    uiShown: false,
+    zoomed: false,
+    zoomLabel: '放大',
+    scaleText: '1.0×',
+    zFillStyle: 'width: 0px;',
+    zKnobStyle: 'left: 0px;',
+    vName: '',
+    pageNo: 1,
+    pageAll: 1
+  },
+
+  onInit() {
+    this.groups = CG_GROUPS || []
+    this.curGroup = 0
+    this.curPage = 0
+    this.lockTap = 0
+    this.dragMoved = false
+    this.vp = createCgViewport({ config: CFG })
+    this.watcher = createIdleWatcher({
+      idleMs: CFG.cg.idleMs,
+      onChange: (shown) => { this.uiShown = shown }
+    })
+    const rows = []
+    let pics = 0
+    for (let i = 0; i < this.groups.length; i++) {
+      const g = this.groups[i]
+      pics += (g.im || []).length
+      rows.push({ th: g.th, n: g.n, st: (g.im || []).length + ' 张' })
+    }
+    this.rows = rows
+    this.total = this.groups.length
+    this.picCount = pics
+    this.sync()
+  },
+
+  onHide() { if (this.watcher) this.watcher.stop() },
+  onShow() { if (this.watcher && this.viewing) this.watcher.touch() },
+  onDestroy() { if (this.watcher) this.watcher.stop() },
+
+  ban() {},
+  lock() { this.lockTap = Date.now() },
+
+  sync() {
+    const s = this.vp.getState()
+    this.cgStyle = s.style
+    this.zFillStyle = s.fillStyle
+    this.zKnobStyle = s.knobStyle
+    this.scaleText = s.scaleText
+    this.zoomed = s.zoomed
+    this.zoomLabel = s.zoomed ? '还原' : '放大'
+  },
+
+  bumpUi() { this.watcher.touch() },
+
+  open(i) {
+    this.lock()
+    const g = this.groups[i]
+    if (!g) return
+    this.curGroup = i
+    this.curPage = 0
+    this.vName = g.n
+    this.pageAll = (g.im || []).length
+    this.showPage()
+    this.viewing = true
+    this.watcher.touch()
+  },
+
+  // 换图：回到 1.0×、16:9 铺满宽度、退出放大模式
+  showPage() {
+    const g = this.groups[this.curGroup]
+    if (!g) return
+    this.bigSrc = (g.im || [])[this.curPage] || ''
+    this.pageNo = this.curPage + 1
+    this.dragMoved = false
+    this.vp.reset()
+    this.vp.endPan()
+    this.vp.endSlider()
+    this.sync()
+  },
+
+  // ---- 画面拖动（放大后四向）
+  onTouchStart(e) {
+    this.dragMoved = false
+    this.vp.beginPan(readX(e), readY(e))
+    this.watcher.setTouching(true)
+  },
+
+  onTouchMove(e) {
+    if (this.vp.movePan(readX(e), readY(e))) this.dragMoved = true
+    this.sync()
+    this.bumpUi()
+  },
+
+  onTouchEnd() {
+    this.vp.endPan()
+    this.vp.endSlider()
+    this.watcher.setTouching(false)
+    this.sync()
+  },
+
+  onStageClick() { this.bumpUi() },
+
+  // 兜底：touchmove 不派发时，方向滑动也能挪一段
+  onStageSwipe(e) {
+    this.bumpUi()
+    if (this.dragMoved) { this.dragMoved = false; return }
+    if (!this.vp.nudge(readDir(e))) return
+    this.sync()
+  },
+
+  // ---- 放大滑块：相对起手位置拖动
+  onSliderStart(e) {
+    this.vp.beginSlider(readX(e))
+    this.watcher.setTouching(true)
+  },
+
+  onSliderMove(e) {
+    this.vp.moveSlider(readX(e))
+    this.sync()
+    this.bumpUi()
+  },
+
+  // ---- 按钮
+  toggleZoom() {
+    this.lock()
+    this.bumpUi()
+    this.vp.toggleZoom()
+    this.sync()
+  },
+
+  zoomIn() {
+    this.lock()
+    this.bumpUi()
+    this.vp.zoomIn()
+    this.sync()
+  },
+
+  zoomOut() {
+    this.lock()
+    this.bumpUi()
+    this.vp.zoomOut()
+    this.sync()
+  },
+
+  prev() {
+    this.lock()
+    const g = this.groups[this.curGroup]
+    if (!g) return
+    this.curPage = (this.curPage - 1 + g.im.length) % g.im.length
+    this.showPage()
+    this.watcher.touch()
+  },
+
+  next() {
+    this.lock()
+    const g = this.groups[this.curGroup]
+    if (!g) return
+    this.curPage = (this.curPage + 1) % g.im.length
+    this.showPage()
+    this.watcher.touch()
+  },
+
+  closeView() {
+    this.lock()
+    this.watcher.stop()
+    this.viewing = false
+    this.uiShown = false
+    this.bigSrc = ''
+    this.vName = ''
+    this.dragMoved = false
+    this.vp.reset()
+    this.vp.endPan()
+    this.vp.endSlider()
+    this.sync()
+  },
+
+  back() { router.back() }
+}
+</script>

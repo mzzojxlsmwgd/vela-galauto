@@ -1,0 +1,61 @@
+{
+  "package": "com.gal.framework.debug",
+  "name": "框架调试台",
+  "icon": "/common/icon.png",
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "minPlatformVersion": 1100,
+  "deviceTypeList": [
+    "watch"
+  ],
+  "features": [
+    {
+      "name": "system.router"
+    },
+    {
+      "name": "system.storage"
+    },
+    {
+      "name": "system.prompt"
+    },
+    {
+      "name": "system.audio"
+    },
+    {
+      "name": "system.brightness"
+    }
+  ],
+  "config": {
+    "designWidth": 432,
+    "logLevel": "log"
+  },
+  "router": {
+    "entry": "pages/index",
+    "pages": {
+      "pages/index": {
+        "component": "index"
+      },
+      "pages/flash": {
+        "component": "flash"
+      },
+      "pages/shake": {
+        "component": "shake"
+      },
+      "pages/rollback": {
+        "component": "rollback"
+      },
+      "pages/voice": {
+        "component": "voice"
+      },
+      "pages/cg": {
+        "component": "cg"
+      },
+      "pages/credits": {
+        "component": "credits"
+      }
+    }
+  },
+  "display": {
+    "backgroundColor": "#05070f"
+  }
+}

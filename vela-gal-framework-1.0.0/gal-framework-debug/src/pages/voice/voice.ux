@@ -1,0 +1,374 @@
+<template>
+  <div class="page" onswipe="ban">
+    <div class="bgclip"><image class="bg" src="/common/img/bg/rb_night.png"></image></div>
+    <div class="shade"></div>
+
+    <text class="title">语音功能</text>
+    <text class="sub">voice · TTS 测试句 · 单声道 22.05k / 24kbps MP3</text>
+    <div class="back" onclick="back" onswipe="ban"><text class="back-t">返回</text></div>
+
+    <!-- 当前句卡片 -->
+    <div class="np">
+      <text class="np-sp">{{npSp}}</text>
+      <text class="np-state">{{npState}}</text>
+      <text class="np-meta">{{npMeta}}</text>
+      <text class="np-t">{{npText}}</text>
+    </div>
+
+    <!-- 第 1 行：语音开关 / 快进静音 -->
+    <text class="lbl l1a">语音</text>
+    <div class="vp v1a" style="background-color: {{voiceBg}};" onclick="setVoice(0)" onswipe="ban"><text class="vp-t">关</text></div>
+    <div class="vp v1b" style="background-color: {{voiceBg2}};" onclick="setVoice(1)" onswipe="ban"><text class="vp-t">开</text></div>
+    <text class="lbl l1b">快进静音</text>
+    <div class="vp v1c" style="background-color: {{skipBg}};" onclick="setSkip(0)" onswipe="ban"><text class="vp-t">关</text></div>
+    <div class="vp v1d" style="background-color: {{skipBg2}};" onclick="setSkip(1)" onswipe="ban"><text class="vp-t">开</text></div>
+
+    <!-- 第 2 行：自动连播 / 模拟快进 -->
+    <text class="lbl l2a">自动连播</text>
+    <div class="vp v2a" style="background-color: {{autoBg}};" onclick="setAuto(0)" onswipe="ban"><text class="vp-t">关</text></div>
+    <div class="vp v2b" style="background-color: {{autoBg2}};" onclick="setAuto(1)" onswipe="ban"><text class="vp-t">开</text></div>
+    <text class="lbl l2b">模拟快进</text>
+    <div class="vp v2c" style="background-color: {{fastBg}};" onclick="setFast(0)" onswipe="ban"><text class="vp-t">关</text></div>
+    <div class="vp v2d" style="background-color: {{fastBg2}};" onclick="setFast(1)" onswipe="ban"><text class="vp-t">开</text></div>
+
+    <text class="auto-hint">{{autoHint}}</text>
+
+    <!-- 语音列表：2 列 × 3 行，点按播放（自动连播开启时会依次往下走） -->
+    <div class="clip" for="{{clips}}" tid="c" style="left: {{$item.left}}px; top: {{$item.top}}px; background-color: {{$item.bg}};"
+         onclick="tapClip($idx)" onswipe="ban">
+      <text class="clip-id">{{$item.tag}}</text>
+      <text class="clip-sp">{{$item.sp}}</text>
+      <text class="clip-sh">{{$item.short}}</text>
+    </div>
+
+    <text class="msg">{{msg}}</text>
+
+    <div class="btn b1" onclick="stopAll" onswipe="ban"><text class="btn-t">停止</text></div>
+    <div class="btn b2" onclick="silentClip" onswipe="ban"><text class="btn-t">无语音句</text></div>
+    <div class="btn b3" onclick="startDemo" onswipe="ban"><text class="btn-t">从头演示</text></div>
+  </div>
+</template>
+
+<style>
+  .page { width: 432px; height: 514px; background-color: #05070f; position: relative; overflow: hidden; }
+  .bgclip { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px; overflow: hidden; }
+  .bg { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px; object-fit: fill; }
+  .shade { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px;
+           background-color: rgba(5, 7, 15, 0.64); }
+
+  .title { position: absolute; top: 12px; left: 60px; width: 220px; height: 30px;
+           font-size: 21px; color: #f2f6ff; font-weight: bold; lines: 1; }
+  .sub { position: absolute; top: 46px; left: 60px; width: 260px; height: 18px;
+         font-size: 12px; color: #8fa3c8; lines: 1; }
+  .back { position: absolute; top: 32px; left: 328px; width: 64px; height: 34px; border-radius: 17px;
+          background-color: rgba(255, 255, 255, 0.10); align-items: center; justify-content: center; }
+  .back-t { font-size: 16px; color: #f2f6ff; }
+
+  .np { position: absolute; top: 78px; left: 40px; width: 352px; height: 84px; border-radius: 16px;
+        background-color: rgba(9, 13, 27, 0.88); overflow: hidden; }
+  .np-sp { position: absolute; top: 10px; left: 14px; width: 160px; height: 20px;
+           font-size: 14px; color: #ffb3cd; font-weight: bold; lines: 1; }
+  .np-state { position: absolute; top: 11px; left: 190px; width: 148px; height: 18px; text-align: right;
+              font-size: 12px; color: #ffd166; lines: 1; }
+  .np-meta { position: absolute; top: 30px; left: 14px; width: 324px; height: 16px;
+             font-size: 11px; color: #8fa3c8; lines: 1; }
+  .np-t { position: absolute; top: 48px; left: 14px; width: 324px; height: 32px;
+          font-size: 14px; line-height: 16px; color: #f4f7ff; lines: 2; }
+
+  .lbl { position: absolute; height: 22px; font-size: 14px; color: #cfe0ff; lines: 1; }
+  .l1a { left: 40px; top: 176px; width: 40px; }
+  .l1b { left: 204px; top: 176px; width: 64px; }
+  .l2a { left: 40px; top: 210px; width: 60px; }
+  .l2b { left: 210px; top: 210px; width: 60px; }
+
+  .vp { position: absolute; width: 46px; height: 28px; border-radius: 14px;
+        background-color: #1b2440; align-items: center; justify-content: center; }
+  .vp-t { font-size: 14px; color: #ffffff; }
+  .v1a { left: 92px; top: 170px; } .v1b { left: 142px; top: 170px; }
+  .v1c { left: 276px; top: 170px; } .v1d { left: 326px; top: 170px; }
+  .v2a { left: 102px; top: 204px; } .v2b { left: 152px; top: 204px; }
+  .v2c { left: 272px; top: 204px; } .v2d { left: 322px; top: 204px; }
+
+  .auto-hint { position: absolute; top: 238px; left: 40px; width: 352px; height: 18px;
+               font-size: 12px; color: #8fa3c8; lines: 1; }
+
+  .clip { position: absolute; width: 172px; height: 48px; border-radius: 14px;
+          background-color: rgba(14, 19, 38, 0.90); overflow: hidden; }
+  .clip-id { position: absolute; top: 5px; left: 10px; width: 34px; height: 16px;
+             font-size: 11px; color: #8fa3c8; lines: 1; }
+  .clip-sp { position: absolute; top: 5px; left: 46px; width: 60px; height: 16px;
+             font-size: 11px; color: #ffb3cd; lines: 1; }
+  .clip-sh { position: absolute; top: 22px; left: 10px; width: 154px; height: 20px;
+             font-size: 14px; color: #f4f7ff; lines: 1; }
+
+  .msg { position: absolute; top: 420px; left: 40px; width: 352px; height: 32px;
+         font-size: 12px; line-height: 16px; color: #cfe0ff; lines: 2; }
+
+  .btn { position: absolute; top: 456px; height: 38px; border-radius: 19px;
+         align-items: center; justify-content: center; }
+  .b1 { left: 40px; width: 92px; background-color: #223056; }
+  .b2 { left: 138px; width: 112px; background-color: #2a3554; }
+  .b3 { left: 256px; width: 136px; background-color: #7b5fd6; }
+  .btn-t { font-size: 15px; color: #ffffff; }
+</style>
+
+<script>
+import router from '@system.router'
+import { defineConfig, createVoiceController } from '../../framework/index.js'
+import { createVelaAudio } from '../../framework/vela/audio.js'
+import { VCLIPS, VOICE_AUTO_ORDER } from '../../common/voice_data.js'
+
+const CFG = defineConfig({
+    voice: { dir: '/common/voice/', ext: '.mp3', enabled: true, skipDuringFast: true, autoWait: true, watchdogMs: 15000 }
+})
+const DWELL = 1200
+const OFF = '#1b2440'
+const ON = '#7b5fd6'
+const ON_FAST = '#c98a3a'
+const CLIP_BG = 'rgba(14, 19, 38, 0.90)'
+const CLIP_ON = '#3b2f7a'
+
+export default {
+  protected: {
+    npSp: '未播放',
+    npState: '空闲',
+    npMeta: '',
+    npText: '点下方任意一条语音开始；开启「自动连播」后会等语音念完再走下一句。',
+    voiceBg: ON, voiceBg2: OFF,
+    skipBg: ON, skipBg2: OFF,
+    autoBg: OFF, autoBg2: ON,
+    fastBg: OFF, fastBg2: OFF,
+    autoHint: '自动连播：关（语音结束后不会自动翻句）',
+    clips: [],
+    msg: ''
+  },
+
+  onInit() {
+    this.idx = -1
+    this.autoOn = false
+    this.simFast = false
+    this.autoTimer = null
+    this.voice = createVoiceController({
+      config: CFG,
+      audio: createVelaAudio(),
+      onState: (ev) => this.onVoiceState(ev)
+    })
+    this.msg = '就绪：5 条 TTS 语音 + 1 条无语音句。'
+    this.sync()
+  },
+
+  onHide() { this.haltAll('hide') },
+  onDestroy() {
+    this.clearAutoTimer()
+    if (this.voice) this.voice.destroy()
+  },
+
+  onVoiceState(ev) {
+    if (!ev) return
+    if (ev.type === 'play') {
+      this.npState = '播放中'
+      this.msg = 'onState: play · ' + ev.src
+    } else if (ev.type === 'end') {
+      this.npState = '已结束'
+      this.msg = 'onState: end（onended 正常回来）'
+    } else if (ev.type === 'error') {
+      this.npState = '出错'
+      this.msg = 'onState: error（onerror：' + ev.reason + '）'
+    } else if (ev.type === 'timeout') {
+      this.npState = '看门狗'
+      this.msg = 'onState: timeout（onended 没回来，看门狗兜底）'
+    } else if (ev.type === 'stop') {
+      this.npState = '已停止'
+      if (ev.reason === 'no-voice') this.msg = '无语音句：已停掉上一句，保持安静。'
+      else if (ev.reason === 'fast') this.msg = '已跳过：模拟快进中，且「快进静音」为开。'
+      else if (ev.reason === 'disabled') this.msg = '已跳过：语音开关为「关」。'
+      else if (ev.reason === 'user') this.msg = '已停止当前语音。'
+    }
+  },
+
+  clearAutoTimer() {
+    if (this.autoTimer) { clearTimeout(this.autoTimer); this.autoTimer = null }
+  },
+
+  sync() {
+    const st = this.voice.getState()
+    this.voiceBg = st.enabled ? ON : OFF
+    this.voiceBg2 = st.enabled ? OFF : ON
+    this.skipBg = st.skipDuringFast ? ON : OFF
+    this.skipBg2 = st.skipDuringFast ? OFF : ON
+    this.autoBg = this.autoOn ? ON : OFF
+    this.autoBg2 = this.autoOn ? OFF : ON
+    this.fastBg = this.simFast ? ON_FAST : OFF
+    this.fastBg2 = this.simFast ? OFF : ON_FAST
+    this.autoHint = this.autoOn
+      ? '自动连播：开（语音结束 / 无语音句 → 停留 1.2 秒后下一句）'
+      : '自动连播：关（点哪条念哪条，念完即停）'
+    const list = []
+    for (let i = 0; i < VCLIPS.length; i++) {
+      const c = VCLIPS[i]
+      list.push({
+        tag: c.vo ? c.id.toUpperCase() : '静音',
+        sp: c.sp,
+        short: c.short,
+        left: (i % 2 === 0) ? 40 : 220,
+        top: 260 + Math.floor(i / 2) * 52,
+        bg: i === this.idx ? CLIP_ON : CLIP_BG
+      })
+    }
+    this.clips = list
+  },
+
+  // 播放列表里的第 i 条；auto 为 true 表示由自动连播调度触发
+  playClip(i) {
+    const clip = VCLIPS[i]
+    if (!clip) return
+    this.clearAutoTimer()
+    this.idx = i
+    this.npSp = clip.sp
+    this.npMeta = clip.vo
+      ? (clip.id.toUpperCase() + ' · ' + clip.dur.toFixed(1) + 's · 22.05kHz 单声道 24kbps')
+      : '无语音句（vo 为空）· 用来验证「停掉上一句」'
+    this.npText = clip.text
+    this.npState = '准备'
+    this.msg = ''
+    this.sync()
+
+    const started = this.voice.play(clip.vo, { fast: this.simFast })
+    if (!started) {
+      if (!clip.vo) {
+        this.npState = '安静'
+        this.msg = '无语音句：已停掉上一句，保持安静。'
+      } else if (!this.voice.getState().enabled) {
+        this.npState = '已跳过'
+        this.msg = '已跳过：语音开关为「关」。'
+      } else {
+        this.npState = '已跳过'
+        this.msg = '已跳过：模拟快进中，且「快进静音」为开。'
+      }
+      if (this.autoOn) this.scheduleNext(DWELL)
+      return
+    }
+
+    this.npState = '播放中'
+    this.msg = '正在播放 ' + clip.id.toUpperCase() + '（' + clip.sp + '）· ' + clip.dur.toFixed(1) + 's'
+    if (this.autoOn) {
+      // 自动播放：等语音念完（或出错 / 看门狗超时）再停留 1.2 秒走下一句
+      this.voice.waitForEnd((reason) => {
+        if (!this.autoOn) return
+        this.msg = '语音结束（' + reason + '）→ 停留 1.2 秒后下一句'
+        this.scheduleNext(DWELL)
+      })
+    }
+  },
+
+  scheduleNext(ms) {
+    this.clearAutoTimer()
+    const cur = VCLIPS[this.idx]
+    const pos = cur ? VOICE_AUTO_ORDER.indexOf(cur.id) : -1
+    const nextPos = pos + 1
+    this.autoTimer = setTimeout(() => {
+      this.autoTimer = null
+      if (!this.autoOn) return
+      if (nextPos >= VOICE_AUTO_ORDER.length) {
+        this.npState = '演示完成'
+        this.msg = '自动演示完成：' + VOICE_AUTO_ORDER.length + ' 句全部走完。'
+        return
+      }
+      const nid = VOICE_AUTO_ORDER[nextPos]
+      let ni = -1
+      for (let k = 0; k < VCLIPS.length; k++) {
+        if (VCLIPS[k].id === nid) { ni = k; break }
+      }
+      if (ni >= 0) this.playClip(ni)
+    }, ms)
+  },
+
+  tapClip(i) {
+    // 手动点一条：从这条开始；若自动连播开着，念完会按顺序继续
+    this.playClip(i)
+  },
+
+  silentClip() {
+    let idx = -1
+    for (let i = 0; i < VCLIPS.length; i++) {
+      if (!VCLIPS[i].vo) { idx = i; break }
+    }
+    if (idx >= 0) this.playClip(idx)
+  },
+
+  startDemo() {
+    this.autoOn = true
+    this.simFast = false
+    this.sync()
+    const first = VOICE_AUTO_ORDER[0]
+    let idx = 0
+    for (let i = 0; i < VCLIPS.length; i++) {
+      if (VCLIPS[i].id === first) { idx = i; break }
+    }
+    this.playClip(idx)
+  },
+
+  setVoice(i) {
+    const on = i === 1
+    this.voice.setEnabled(on)
+    if (!on) {
+      this.voice.cancelWait()
+      this.voice.stop('disabled')
+      this.npState = '已关闭'
+      this.msg = '语音开关已关：当前语音停止，之后所有语音都会被跳过。'
+    } else {
+      this.msg = '语音开关已开。'
+    }
+    this.sync()
+  },
+
+  setSkip(i) {
+    this.voice.setSkipDuringFast(i === 1)
+    this.msg = i === 1
+      ? '快进静音已开：模拟快进时语音会被跳过并停掉上一句。'
+      : '快进静音已关：模拟快进时语音照常播放。'
+    this.sync()
+  },
+
+  setAuto(i) {
+    this.autoOn = i === 1
+    if (!this.autoOn) {
+      this.clearAutoTimer()
+      this.voice.cancelWait()
+      this.msg = '自动连播已关：当前语音若在播会念完，但不再自动翻句。'
+    } else {
+      this.msg = '自动连播已开：点一条语音或「从头演示」，念完后自动走下一句。'
+    }
+    this.sync()
+  },
+
+  setFast(i) {
+    this.simFast = i === 1
+    this.msg = i === 1
+      ? '模拟快进已开：下次触发语音时传 fast:true（看「快进静音」决定是否跳过）。'
+      : '模拟快进已关。'
+    this.sync()
+  },
+
+  haltAll(reason) {
+    this.clearAutoTimer()
+    this.autoOn = false
+    if (this.voice) {
+      this.voice.cancelWait()
+      this.voice.stop(reason || 'user')
+    }
+  },
+
+  stopAll() {
+    this.haltAll('user')
+    this.npState = '已停止'
+    this.msg = '已停止：当前语音停止，自动连播关闭。'
+    this.sync()
+  },
+
+  back() {
+    this.haltAll('user')
+    router.back()
+  }
+}
+</script>

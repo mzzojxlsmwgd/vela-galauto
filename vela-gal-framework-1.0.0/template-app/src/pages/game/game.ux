@@ -1,0 +1,1485 @@
+<template>
+  <div class="page" onclick="onTap" onlongpress="toggleImmersive"
+       ontouchstart="onHoldStart" ontouchend="onHoldEnd" ontouchcancel="onHoldEnd"
+       onswipe="blockSwipe">
+
+    <!-- 画面层（背景 / 立绘 / CG）。外层 .viewport 裁切；内层 .scene 比屏幕四周大 4px，
+         抖动时只改 .scene 的 left/top（-4±4），对白、HUD、选项都不跟着抖。 -->
+    <div class="viewport" onswipe="blockSwipe">
+      <div class="scene" style="left: {{fxX}}px; top: {{fxY}}px;" onswipe="blockSwipe">
+        <!-- 背景：素材 432×514，铺在 440×522 的 .scene 上（居中多出的 4px 供抖动偏移） -->
+        <image class="bg" src="{{bgSrc}}" if="{{bgSrc}}" onswipe="blockSwipe"></image>
+        <div class="solid" if="{{showBlack}}"></div>
+        <div class="solid-white" if="{{showWhite}}"></div>
+
+        <!-- 立绘层（固定槽位，避免动态节点）
+             人类立绘：三张 432×514 的半身图，靠 left 偏移分出 左/中/右（图本身已含原始站位构图）
+             机器人 / 通讯头像：小图，固定在边角。坐标已加 4px 抵消 .scene 的 -4 基址 -->
+        <div class="spclip" onswipe="blockSwipe">
+          <image class="sph sph-l" src="{{spL}}" if="{{spL}}" onswipe="blockSwipe"></image>
+        </div>
+        <image class="sph sph-c" src="{{spC}}" if="{{spC}}" onswipe="blockSwipe"></image>
+        <div class="spclip" onswipe="blockSwipe">
+          <image class="sph sph-r" src="{{spR}}" if="{{spR}}" onswipe="blockSwipe"></image>
+        </div>
+        <image class="spm sp-b" src="{{spB}}" if="{{spB}}" onswipe="blockSwipe"></image>
+        <image class="spm sp-d" src="{{spD}}" if="{{spD}}" onswipe="blockSwipe"></image>
+        <image class="spm sp-i" src="{{spI}}" if="{{spI}}" onswipe="blockSwipe"></image>
+        <image class="spm sp-j" src="{{spJ}}" if="{{spJ}}" onswipe="blockSwipe"></image>
+
+        <!-- CG 层（素材是完整 16:9 的 960×540 图；按 522 高放大、左右居中裁切，铺满整屏） -->
+        <image class="cgwide" src="{{cgSrc}}" if="{{cgSrc}}" onswipe="blockSwipe"></image>
+      </div>
+    </div>
+
+    <!-- 尾声 · 制作人员名单：整屏图（staff 页是透明底白字，片尾是白底 logo）。
+         显示时对白底板/正文/▼ 全关（见下面那些 !credit 条件）。 -->
+    <div class="credit" if="{{credit}}" onswipe="blockSwipe">
+      <image class="credit-img" src="{{creditSrc}}" onswipe="blockSwipe"></image>
+      <text class="credit-tip">轻触继续</text>
+    </div>
+
+    <!-- 回忆滤镜 -->
+    <div class="tint" if="{{tint}}" onswipe="blockSwipe"></div>
+
+    <!-- 顶部信息条 -->
+    <div class="hud" if="{{!uiHidden && !endText && !credit}}">
+      <text class="hud-t">{{chapterTitle}}</text>
+      <text class="hud-p">{{progress}}</text>
+    </div>
+    <!-- 打开菜单的按钮：已改为「**下滑**打开」，按钮暂时隐藏。
+         代码**没有删** —— openMenu() 和下面的 .menu-btn 样式都还在。
+         想恢复按钮，把下面这行的 if 改回 {{!uiHidden && !endText}} 即可。
+    <div class="menu-btn" if="{{false}}" onclick="openMenu" onswipe="blockSwipe">
+      <text class="menu-ico">≡</text>
+    </div>
+    -->
+
+    <!-- 对白面板（出现选项时收起，避免空框）；看 CG 时压得更透，让画面露出来 -->
+    <div class="panel" if="{{!uiHidden && !endText && !choices.length && !cgSrc && !credit}}" onswipe="blockSwipe"></div>
+    <div class="panel-cg" if="{{!uiHidden && !endText && !choices.length && cgSrc && !credit}}" onswipe="blockSwipe"></div>
+    <text class="name" if="{{!uiHidden && !endText && !choices.length && speaker && !credit}}" onswipe="blockSwipe">{{speaker}}</text>
+    <!-- 正文：6 个固定槽位，行高/字号/位置由 s0..s5 动态给出（字号可无级调） -->
+    <text class="ln" style="{{s0}}" if="{{!uiHidden && !endText && !choices.length && !credit}}">{{l0}}</text>
+    <text class="ln" style="{{s1}}" if="{{!uiHidden && !endText && !choices.length && !credit}}">{{l1}}</text>
+    <text class="ln" style="{{s2}}" if="{{!uiHidden && !endText && !choices.length && !credit}}">{{l2}}</text>
+    <text class="ln" style="{{s3}}" if="{{!uiHidden && !endText && !choices.length && !credit}}">{{l3}}</text>
+    <text class="ln" style="{{s4}}" if="{{!uiHidden && !endText && !choices.length && !credit}}">{{l4}}</text>
+    <text class="ln" style="{{s5}}" if="{{!uiHidden && !endText && !choices.length && !credit}}">{{l5}}</text>
+
+    <!-- 继续提示 -->
+    <text class="more" if="{{!uiHidden && !endText && !choices.length && canTap && !credit}}">▼</text>
+
+    <!-- 运行状态徽标：做成小块而不是全屏遮罩，任何情况下都不会挡住画面 -->
+    <text class="badge" if="{{badge}}">{{badge}}</text>
+
+    <!-- 分支选择 -->
+    <div class="choices" if="{{choices.length}}">
+      <text class="choice" for="{{choices}}" tid="cid" onclick="pickChoice($idx)" onswipe="blockSwipe">{{$item.x}}</text>
+    </div>
+
+    <!-- 结局 -->
+    <div class="ending" if="{{endText}}">
+      <text class="end-title">{{endText}}</text>
+      <text class="end-tip">轻触返回标题</text>
+    </div>
+
+    <!-- 阅读菜单 -->
+    <div class="menu" if="{{menu}}">
+      <text class="menu-title">阅读菜单</text>
+      <text class="menu-sub">{{chapterTitle}} · {{progress}}</text>
+      <div class="mbtn mbtn-main" onclick="closeMenu" onswipe="blockSwipe"><text class="mbtn-t">继续阅读</text></div>
+      <div class="mbtn" onclick="goSave" onswipe="blockSwipe"><text class="mbtn-t">保存进度</text></div>
+      <div class="mbtn" onclick="goLoad" onswipe="blockSwipe"><text class="mbtn-t">读取存档</text></div>
+      <div class="mbtn" onclick="toggleAuto" onswipe="blockSwipe"><text class="mbtn-t">自动播放：{{autoOn ? '开' : '关'}}</text></div>
+      <div class="mbtn" onclick="toggleFast" onswipe="blockSwipe"><text class="mbtn-t">快进：{{fastOn ? '开' : '关'}}</text></div>
+      <div class="mrow" if="{{showChapters}}">
+        <div class="mbtn mbtn-half" onclick="nextChapter" onswipe="blockSwipe"><text class="mbtn-t">下一章</text></div>
+        <div class="mbtn mbtn-half" onclick="rewind" onswipe="blockSwipe"><text class="mbtn-t">快退</text></div>
+      </div>
+      <div class="mbtn" if="{{!showChapters}}" onclick="rewind" onswipe="blockSwipe"><text class="mbtn-t">快退</text></div>
+      <div class="mrow" if="{{showChapters}}">
+        <div class="mbtn mbtn-half" onclick="goChapters" onswipe="blockSwipe"><text class="mbtn-t">章节</text></div>
+        <div class="mbtn mbtn-half" onclick="goCg" onswipe="blockSwipe"><text class="mbtn-t">CG</text></div>
+      </div>
+      <div class="mbtn" if="{{!showChapters}}" onclick="goCg" onswipe="blockSwipe"><text class="mbtn-t">CG</text></div>
+      <div class="mrow">
+        <div class="mbtn mbtn-half" onclick="goSettings" onswipe="blockSwipe"><text class="mbtn-t">设置</text></div>
+        <div class="mbtn mbtn-half" onclick="goHome" onswipe="blockSwipe"><text class="mbtn-t">主页</text></div>
+      </div>
+      <div class="mbtn mbtn-quit" onclick="quit" onswipe="blockSwipe"><text class="mbtn-t">退出</text></div>
+    </div>
+
+    <!-- 闪白层：铺满整屏，盖住 HUD 与正文（放在最后）。opacity 由框架 fx 控制器逐帧推，
+         不用 CSS animation / transition。必须接 onTap：否则闪的这几百毫秒里点击会被它吃掉。 -->
+    <div class="fx-flash" if="{{fxShow}}" style="opacity: {{fxOpacity}};"
+         onclick="onTap" onswipe="blockSwipe"></div>
+
+  </div>
+</template>
+
+<style>
+  /* overflow:hidden 是必须的：背景图有 672 宽，是屏幕的两倍。
+     不裁住的话运行时会把这个页面当成"内容比视口宽"的横向可滚动区域，
+     玩家一拖就把整个背景拖走（真机上出现过这个现象）。 */
+  .page {
+    width: 432px;
+    height: 514px;
+    background-color: #000000;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* 画面层：.viewport 裁切（overflow:hidden）；.scene 比屏幕四周大 4px（440×522，
+     基址 -4,-4），抖动时只改 .scene 的 left/top，对白与 UI 不动。 */
+  .viewport { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px;
+              overflow: hidden; }
+  .scene { position: absolute; top: -4px; left: -4px; width: 440px; height: 522px; }
+  .bg { position: absolute; top: 0px; left: 0px; width: 440px; height: 522px;
+        object-fit: fill; }
+  .solid { position: absolute; top: 0px; left: 0px; width: 440px; height: 522px; background-color: #000000; }
+  .solid-white { position: absolute; top: 0px; left: 0px; width: 440px; height: 522px; background-color: #ffffff; }
+
+  /* 左右槽会故意偏出屏幕（-120 / +120），各套一层 .spclip 裁住（中槽不偏，直接铺） */
+  .spclip { position: absolute; top: 4px; left: 4px; width: 432px; height: 514px;
+            overflow: hidden; }
+  /* 人类立绘：432×514 半身图（透明底），按槽位横向平移 */
+  .sph { position: absolute; top: 0px; width: 432px; height: 514px; object-fit: fill; }
+  .sph-l { left: -120px; }
+  .sph-c { left: 4px; top: 4px; }
+  .sph-r { left: 120px; }
+  /* 机器人（deep / v_deep）与通讯头像（tx_head）：小图，固定边角。
+     object-fit: contain 保证不同外接框比例的图不变形。 */
+  .spm { position: absolute; object-fit: contain; }
+  /* 角色（机器人 / 通讯头像）保持原位不动（真机确认构图没问题，圆角只切到透明边）。 */
+  .sp-b { left: 8px; top: 194px; width: 180px; height: 186px; }
+  .sp-d { left: 252px; top: 194px; width: 180px; height: 186px; }
+  .sp-i { left: 278px; top: 14px; width: 150px; height: 136px; }
+  .sp-j { left: 12px; top: 50px; width: 150px; height: 136px; }
+
+  /* 注意：全部半透明一律用 rgba 背景色，不要用 opacity。
+     opacity 会让运行时把整棵子树离屏合成，手环固件上会把带子节点的容器画成横向条纹 */
+  .tint { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px;
+          background-color: rgba(240, 222, 176, 0.22); }
+
+  /* 章节标题条：高度/纵向位置保持原位（top 12），只横向右移到 60 避开左上圆角 */
+  .hud { position: absolute; top: 12px; left: 60px; height: 26px; padding-left: 10px; padding-right: 10px;
+         border-radius: 13px; background-color: rgba(0, 0, 0, 0.55);
+         flex-direction: row; align-items: center; }
+  .hud-t { font-size: 17px; color: #ffe6ef; }
+  .hud-p { font-size: 15px; color: #b9b0b6; margin-left: 8px; }
+
+  /* 右上角菜单按钮：原来 36x36 太小，手环上不好点。
+     放大到 52x52（贴右边缘留 6px 外边距），图标也放大。 */
+  .menu-btn { position: absolute; top: 32px; left: 340px; width: 52px; height: 52px; border-radius: 26px;
+              background-color: rgba(27, 21, 32, 0.82); align-items: center; justify-content: center; }
+  .menu-ico { font-size: 30px; color: #ffd8e6; }
+
+  /* 底板 330..480。说话人单独浮在底板上方（298），不再贴着底板边缘。
+     两种底板用同一套几何：只改透明度，避免看 CG 时底板下移、说话人半悬在边缘上。 */
+  .panel { position: absolute; top: 364px; left: 0px; width: 432px; height: 150px;
+           background-color: rgba(18, 13, 19, 0.80); }
+  /* 看 CG 时用更透的底板，把画面尽量露出来 */
+  .panel-cg { position: absolute; top: 364px; left: 0px; width: 432px; height: 150px;
+              background-color: rgba(10, 8, 12, 0.58); }
+
+  /* 说话人：自带一块跟着文字宽度走的半透明底板（靠 text 的 padding+background 实现，
+     不需要固定宽度），浮在底板上方，不再贴着底板上沿，也不会被亮色画面糊掉 */
+  .name { position: absolute; top: 326px; left: 16px; font-size: 20px; color: #ffd8e6;
+          font-weight: bold; background-color: rgba(16, 11, 18, 0.74);
+          padding-left: 10px; padding-right: 10px; padding-top: 4px; padding-bottom: 4px;
+          border-radius: 9px; text-shadow: 0px 1px 3px rgba(0, 0, 0, 0.9); }
+
+  /* 正文行：位置/字号/行高都在 s0..s5 里动态给出，见 applyFont()。
+     正文区 316×134，运行时按当前字号算每行字数与行数，所以不会折行。 */
+  .ln { position: absolute; left: 12px; width: 408px; color: #ffffff;
+        font-size: 20px; line-height: 24px; lines: 1; }
+
+  /* ▼ 继续提示：仍在正文下方（末行底最深 488），横向左移到 332 避开右下圆角；
+     14px 高 21px → 底边 509，r=110 的圆角也切不到 */
+  .more { position: absolute; top: 488px; left: 332px; font-size: 14px; color: #ff9ec4; }
+
+  .badge { position: absolute; top: 64px; left: 40px; width: 352px; font-size: 15px; line-height: 20px;
+           color: #ffd166; lines: 3; }
+
+  .choices { position: absolute; top: 96px; left: 16px; width: 400px; flex-direction: column; }
+  .choice { width: 400px; min-height: 52px; margin-bottom: 8px; padding: 10px; border-radius: 12px;
+            background-color: rgba(36, 26, 43, 0.94); color: #ffe6ef; font-size: 19px; line-height: 26px; }
+
+  .ending { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px;
+            background-color: #07060a; flex-direction: column; align-items: center; justify-content: center; }
+  .end-title { font-size: 26px; color: #ffe6ef; text-align: center; width: 360px; line-height: 36px; }
+  .end-tip { font-size: 17px; color: #7d757f; margin-top: 26px; }
+
+  .menu { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px;
+          background-color: #140f17; flex-direction: column; align-items: center; padding-top: 20px; }
+  .menu-title { font-size: 24px; color: #ffd8e6; font-weight: bold; }
+  .menu-sub { font-size: 15px; color: #a4979f; margin-top: 4px; margin-bottom: 10px; }
+  /* 菜单有 6 个整行 + 2 行双按钮 + 退出，按 36px 高 / 5px 间距刚好装进 480 */
+  .mbtn { width: 300px; height: 40px; border-radius: 20px; background-color: #2c2133;
+          align-items: center; justify-content: center; margin-bottom: 5px; }
+  .mbtn-main { background-color: #b95079; }
+  .mbtn-quit { background-color: #241a2b; margin-top: 4px; }
+  .mbtn-t { font-size: 17px; color: #ffffff; }
+  .mrow { width: 300px; flex-direction: row; justify-content: space-between; }
+  .mbtn-half { width: 146px; }
+  /* 尾声 · 制作人员名单：整屏图（staff 页是透明底白字，片尾是白底 logo）。
+     显示时对白底板/正文/▼ 全关，不抢图层。 */
+  .credit { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px;
+            background-color: #000000; flex-direction: column; align-items: center;
+            justify-content: center; }
+  .credit-img { width: 432px; height: 514px; object-fit: contain; }
+  .credit-tip { position: absolute; top: 482px; left: 0px; width: 432px; text-align: center;
+                font-size: 13px; color: #8d8189; }
+
+  /* CG 层：素材是 16:9（960×540），等比放大到 522 高 = 928×522，居中裁切铺满整屏。
+     相对 .scene（-4 基址）偏移 -244，屏幕内中心仍是 216；上下左右各多 4px 供抖动。 */
+  .cgwide { position: absolute; top: 0px; left: -244px; width: 928px; height: 522px;
+            object-fit: fill; }
+
+  /* 闪白层：铺满整屏，盖住 HUD 与正文。 */
+  .fx-flash { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px;
+              background-color: #ffffff; }
+</style>
+
+<script>
+import router from '@system.router'
+import storage from '@system.storage'
+import prompt from '@system.prompt'
+import file from '@system.file'
+import brightness from '@system.brightness'
+import { IMG } from '../../common/assets.js'
+import {
+  DEFAULT_SETTINGS, autoDelay, loadSettings, saveSettings, paginateText,
+  loadAutoSave, saveAutoSave, loadSeen, saveSeen, loadCleared, markCleared
+} from '../../common/reader.js'
+import { defineConfig, createFxController, createVoiceController } from '../../framework/index.js'
+import { createVelaAudio } from '../../framework/vela/audio.js'
+
+const SAVE_MAGIC = 'galgod-band-1'
+const TAG = '[GalGod] '
+
+// 框架配置：闪白 / 抖动 / 语音（其余项沿用 reader.js 与 game.ux 自己的阅读逻辑）
+const CFG = defineConfig({
+    fx: {
+      skipDuringFast: true,
+      flash: { enabled: true },
+      shake: { enabled: true }
+    },
+    voice: {
+      dir: '/common/voice/',
+      ext: '.mp3',
+      enabled: true,
+      skipDuringFast: true,
+      autoWait: true,
+      watchdogMs: 15000
+    }
+})
+
+// ---------------------------------------------------------------- 正文区几何
+// 这些数值必须和 CSS 里的 .panel / .panel-cg / .name / .ln 保持一致。
+// 放在这里是为了只有一处定义，改版面时不会 CSS 和 JS 各改一半导致错位。
+const PANEL_TOP = 364     // 对话底板的上沿
+const PANEL_H = 150       // 底板高度
+const NAME_TOP = 326      // 说话人底板的上沿：浮在底板上方（330），不贴着底板上沿
+const TEXT_TOP = 372      // 正文第一行的 y
+const TEXT_BOX_W = 408    // .ln 的元素宽度
+const TEXT_PAD = 6        // 每行右侧留的余量（算每行字数用）
+const TEXT_BOX_H = 118    // 正文区高度：取 122 是为了让最后一行（最长情况 458）
+                          // 停在下方的 ▼ 继续提示（462）之上，不压到一起
+const MAX_LINES = 6       // .ln 的槽位数量，必须 >= 字号 14 时的行数
+
+const AUTO_DEFAULT = 90    // 从菜单打开自动播放时给的默认停留（毫秒/字）
+// 按住多久才算「长按快进」。和系统长按识别的阈值接近，
+// 但这里是**自己计时**的 —— 因为要能感知「松手」。
+const HOLD_MS = 450
+// 兜底：按住超过这么久就强制停快进。
+// 正常松手由 touchend 收尾；这个只是防止 touchend 没来导致快进卡住。
+const HOLD_MAX_MS = 20000
+
+// 取触摸点的 y。不同固件把坐标放在不同字段，逐个试
+// （readX 是 cg 页那套经真机验证的写法，这里照抄成 y）。
+// 注意要试 changedTouches —— touchend 时 touches 是空的。
+function readY(e) {
+  if (!e) return null
+  let p = null
+  if (e.touches && e.touches.length) p = e.touches[0]
+  else if (e.changedTouches && e.changedTouches.length) p = e.changedTouches[0]
+  else p = e
+  if (!p) return null
+  if (typeof p.clientY === 'number') return p.clientY
+  if (typeof p.pageY === 'number') return p.pageY
+  if (typeof p.y === 'number') return p.y
+  if (typeof p.offsetY === 'number') return p.offsetY
+  return null
+}
+
+// 取触摸点的 x。和 readY 同款兜底（readX 是 cg 页那套经真机验证的写法）。
+function readX(e) {
+  if (!e) return null
+  let p = null
+  if (e.touches && e.touches.length) p = e.touches[0]
+  else if (e.changedTouches && e.changedTouches.length) p = e.changedTouches[0]
+  else p = e
+  if (!p) return null
+  if (typeof p.clientX === 'number') return p.clientX
+  if (typeof p.pageX === 'number') return p.pageX
+  if (typeof p.x === 'number') return p.x
+  if (typeof p.offsetX === 'number') return p.offsetX
+  return null
+}
+
+// 滑动判定的阈值：位移够小就能触发（系统手势识别要求比这高得多，所以原来不灵敏）
+const SWIPE_MIN = 36    // 纵向至少滑这么多像素
+const SWIPE_MS = 800    // 且要在这么久之内
+
+// 取手势方向。不同固件把方向放在不同位置，逐个试（cg 页同款写法）。
+function readDir(e) {
+  if (!e) return ''
+  if (typeof e.direction === 'string') return e.direction
+  if (e.detail && typeof e.detail.direction === 'string') return e.detail.direction
+  if (e.target && typeof e.target.direction === 'string') return e.target.direction
+  return ''
+}
+
+export default {
+  // ⚠️ Vela 运行时硬性规定：data 与 public/protected/private 不能同时存在，
+  // 同时写会直接抛 "页面VM对象中的属性data不可与public,protected,private同时存在"，
+  // 页面 VM 创建失败 → 点了按钮没任何反应。
+  // 本工程统一只用 protected：既能接路由参数（load/auto/at），又充当页面数据模型。
+  protected: {
+    // —— 路由参数（应用内传参必须在此声明才会被写入）
+    load: '',
+    auto: '',
+    at: '',
+
+    // —— 参与界面绑定的状态
+    badge: '',                 // 运行状态徽标（加载中/出错写这里，不挡画面）
+    chapterTitle: '——',
+    progress: '0%',
+    bgSrc: '', showBlack: true, showWhite: false,
+    spL: '', spC: '', spR: '', spB: '', spD: '', spI: '', spJ: '',
+    cgSrc: '',
+    tint: '',
+    speaker: '',
+    l0: '', l1: '', l2: '', l3: '', l4: '', l5: '',
+    s0: '', s1: '', s2: '', s3: '', s4: '', s5: '',
+    canTap: false,
+    choices: [],
+    menu: false,
+    // 快退用的快照栈。**不持久化** —— 只是这一会儿读过的历史。
+    // 不进存档：写进去会让存档明显变大，而回溯只在"一口气读"时有用。
+    hist: [],
+    rewindRepeat: null,
+    uiHidden: false,
+    endText: '',
+    // 尾声制作名单（node.t === 'c'）
+    credit: false,
+    creditSrc: '',
+    // 闪白层与画面层抖动位移（框架 fx 控制器回调里写）
+    fxShow: false,
+    fxOpacity: 0,
+    fxX: 0,
+    fxY: 0,
+    autoOn: false,
+    fastOn: false,
+    showChapters: false,
+    holdFast: false,
+    swipeY0: null,
+    swipeX0: null,
+    swipeT0: 0,
+  },
+
+  // ---------------------------------------------------------------- 生命周期
+  onInit() {
+    // 非绑定状态一律在 onInit 里显式初始化，避免多页面实例之间共享同一个对象
+    this.story = null
+    this.pc = 0
+    this.flags = {}
+    this.chunkStart = -1
+    this.chunkNodes = null
+    this.chunkCache = {}
+    this.chunkPending = {}
+    this.pages = [['']]
+    this.rawText = ''
+    this.pageIdx = 0
+    this.pageText = ''
+    this.typing = 0
+    this.typingToken = 0
+    this.typingAt = 0
+    this.timer = null
+    this.holdTimer = null
+    this.holdMax = null
+    this.holdFast = false
+    this.swipeY0 = null
+    this.swipeX0 = null
+    this.swipeT0 = 0
+    this.rewindRepeat = null
+    this.autoTimer = null
+    this.creditTimer = null
+    this.saveTimer = null
+    this.advanceCount = 0
+    // 全部 CG 的图片下标（sf unlock_all 用）
+    this.cgIdxList = null
+    this.csRaw = []
+    this.settings = DEFAULT_SETTINGS
+    this.lockTap = 0
+    this.fxX = -4
+    this.fxY = -4
+    this.fx = createFxController({
+      config: CFG,
+      onFlash: (show, opacity) => { this.fxShow = show; this.fxOpacity = opacity },
+      onShift: (x, y) => { this.fxX = -4 + x; this.fxY = -4 + y }
+    })
+    this.voice = createVoiceController({ config: CFG, audio: createVelaAudio() })
+    // CG 鉴赏解锁记录：看到过的 CG 图片下标（对应原作的 seen_image）
+    this.seenIdx = {}
+    this.seenList = []
+    this.seenTimer = null
+    this.cleared = false
+    loadCleared((ok) => { this.cleared = ok; this.showChapters = !!ok })
+    loadSeen((list) => {
+      this.seenList = list.slice()
+      for (let i = 0; i < this.seenList.length; i++) this.seenIdx[this.seenList[i]] = 1
+    })
+
+    this.log('onInit，参数 at=' + this.at + ' load=' + this.load + ' auto=' + this.auto)
+    try {
+      loadSettings((s) => {
+        this.settings = s
+        this.applyFxSettings(s)
+        this.autoOn = s.autoMs > 0
+        this.fastOn = !!s.fast
+        this.applyFont()
+        this.applyScreenKeepOn()
+        this.log('设置已载入 size=' + s.size + ' speed=' + s.speed +
+                 ' auto=' + s.autoMs + ' fast=' + s.fast + ' keepOn=' + s.keepOn)
+        this.bootstrap()
+      })
+    } catch (e) {
+      this.fail('onInit', e)
+    }
+    // 看门狗：8 秒还没出内容就把内部状态显示出来，方便定位
+    this.watch = setTimeout(() => {
+      if (!this.pageText && !this.endText) {
+        this.badge = '卡在: ' + (this.dbg || '未知阶段')
+        this.log('看门狗触发 ' + this.badge)
+      }
+    }, 8000)
+  },
+
+  onShow() {
+    // 从设置页回来时把新设置应用上
+    loadSettings((s) => {
+      this.settings = s
+      this.applyFxSettings(s)
+      this.autoOn = s.autoMs > 0
+      this.fastOn = !!s.fast
+      this.applyFont()
+      this.applyScreenKeepOn()
+    })
+    if (this.pageText) {
+      this.typingToken++
+      this.renderTyping(this.pageText.length)
+    }
+  },
+  // ⚠️ 上游 2.5.2 在这里写了**两个同名的 onHide()**，后者覆盖前者，
+  // 于是「关常亮 / 清定时器 / 落盘」全成了死代码。这里合并成一个。
+  onHide() {
+    this.onHoldEnd()
+    this.stopRewindRepeat()      // 退到后台就别再退了
+    this.clearTimers()
+    this.voice.stop('hide')
+    this.fx.stop()
+    this.setKeepScreenOn(false)
+    this.flushAutoSave()
+    this.flushSeen()
+  },
+
+  onDestroy() {
+    this.onHoldEnd()
+    this.stopRewindRepeat()
+    this.clearTimers()
+    this.voice.destroy()
+    this.fx.stop()
+    this.setKeepScreenOn(false)
+    this.flushAutoSave()
+    this.flushSeen()
+    if (this.watch) { clearTimeout(this.watch); this.watch = null }
+    this.chunkCache = {}
+    this.chunkPending = {}
+    this.chunkNodes = null
+    this.story = null
+  },
+  onBackPress() {
+    if (this.menu) { this.menu = false; return true }
+    this.menu = true
+    this.clearAuto()
+    return true
+  },
+
+  // ---------------------------------------------------------------- 日志与错误
+  log(msg, force) {
+    this.dbg = msg
+    // 只有还没出内容时（首次载入）才把状态显示在屏幕上，正常阅读时不打扰
+    if (force || !this.pageText) this.badge = msg
+    try { console.log(TAG + msg) } catch (e) {}
+  },
+  fail(where, e) {
+    const msg = where + ' 出错: ' + (e && e.message ? e.message : e)
+    this.badge = msg
+    try { console.error(TAG + msg) } catch (err) {}
+  },
+
+  // ---------------------------------------------------------------- 启动
+  bootstrap() {
+    try {
+      this.readIndex()
+    } catch (e) {
+      this.fail('bootstrap', e)
+    }
+  },
+
+  readIndex() {
+    this.log('读取剧本索引…')
+    file.readText({
+      uri: '/common/story/index.txt',
+      success: (data) => {
+        try {
+          const idx = JSON.parse(data.text)
+          if (!idx || !idx.chunks || !idx.chapters) {
+            this.badge = '剧本索引损坏'
+            this.log('索引字段缺失')
+            return
+          }
+          this.story = idx
+          this.flags = {}
+          this.log('索引 OK：节点 ' + idx.nodeCount + '，分块 ' + idx.chunks.length)
+          this.afterIndex()
+        } catch (e) {
+          this.fail('解析索引', e)
+        }
+      },
+      fail: (d, code) => {
+        this.badge = '读不到剧本索引 (code ' + code + ')'
+        this.log('索引读取失败 code=' + code)
+      }
+    })
+  },
+
+  afterIndex() {
+    const at = this.at === undefined || this.at === null ? '' : String(this.at)
+    const load = this.load === undefined || this.load === null ? '' : String(this.load)
+    const auto = this.auto === undefined || this.auto === null ? '' : String(this.auto)
+
+    if (at !== '') {
+      let target = parseInt(at, 10)
+      if (!(target >= 0)) target = 0
+      this.log('按章节跳转 -> 节点 ' + target)
+      this.goto(target)
+      return
+    }
+    loadAutoSave((autoData) => {
+      try {
+        if (load !== '') {
+          this.restoreFromSlot(parseInt(load, 10))
+        } else if (auto === '1' && autoData && autoData.magic === SAVE_MAGIC) {
+          this.log('从自动存档继续')
+          this.applySave(autoData)
+        } else {
+          this.log('从序章开始')
+          this.goto(0)
+        }
+      } catch (e) {
+        this.fail('afterIndex', e)
+      }
+    })
+  },
+
+  restoreFromSlot(slot) {
+    if (!(slot >= 0)) { this.goto(0); return }
+    this.log('读取存档槽 ' + slot)
+    storage.get({
+      key: 'saves',
+      default: '',
+      success: (v) => {
+        try {
+          const list = v ? JSON.parse(v) : []
+          const d = list[slot]
+          if (!d || d.magic !== SAVE_MAGIC) {
+            this.badge = '存档不存在'
+            this.goto(0)
+            return
+          }
+          this.applySave(d)
+        } catch (e) {
+          this.fail('读档', e)
+          this.goto(0)
+        }
+      },
+      fail: () => this.goto(0)
+    })
+  },
+
+  applySave(data) {
+    this.flags = data.flags || {}
+    this.bgSrc = data.bgSrc || ''
+    this.showBlack = !!data.showBlack
+    this.showWhite = !!data.showWhite
+    this.csRaw = data.cs || []
+    this.renderSprites(this.csRaw)
+    this.cgSrc = data.cgSrc || ''
+    this.tint = data.tint || ''
+    this.credit = false
+    this.clearCredit()
+    this.goto(data.pc || 0)
+  },
+
+  collectSave() {
+    return {
+      magic: SAVE_MAGIC,
+      pc: this.pc,
+      chapter: this.chapterIndex(),
+      flags: Object.assign({}, this.flags),
+      bgSrc: this.bgSrc,
+      showBlack: this.showBlack,
+      showWhite: this.showWhite,
+      cs: this.csRaw.slice(),
+      cgSrc: this.cgSrc,
+      tint: this.tint,
+      text: this.previewText(),
+      at: Date.now()
+    }
+  },
+
+  previewText() {
+    const t = String(this.pageText || this.l0 || '').split('\n')[0]
+    return t.length > 24 ? t.slice(0, 24) + '…' : t
+  },
+
+  chapterIndex() {
+    if (!this.story) return 0
+    const list = this.story.chapters
+    let cur = 0
+    for (let i = 0; i < list.length; i++) if (this.pc >= list[i].start) cur = i
+    return cur
+  },
+
+  updateHud() {
+    if (!this.story) return
+    const list = this.story.chapters
+    const i = this.chapterIndex()
+    const ch = list[i]
+    if (!ch) { this.chapterTitle = '——'; this.progress = '0%'; return }
+    this.chapterTitle = ch.title
+    const end = list[i + 1] ? list[i + 1].start : this.story.nodeCount
+    const span = Math.max(1, end - ch.start)
+    const done = Math.max(0, this.pc - ch.start)
+    this.progress = Math.min(99, Math.round(done * 100 / span)) + '%'
+  },
+
+  // ---------------------------------------------------------------- 分块调度
+  chunkOf(index) {
+    const list = this.story.chunks
+    for (let i = 0; i < list.length; i++) {
+      const c = list[i]
+      if (index >= c.start && index < c.start + c.count) return c
+    }
+    return null
+  },
+
+  inChunk(index) {
+    return !!this.chunkNodes && this.chunkStart >= 0 &&
+      index >= this.chunkStart && index < this.chunkStart + this.chunkNodes.length
+  },
+
+  readChunk(chunk, done) {
+    // 自愈：万一框架没有把 onInit 里设好的状态保留下来，这里补上，
+    // 避免 undefined[...] 抛异常把加载流程整个打断
+    if (!this.chunkCache) this.chunkCache = {}
+    if (!this.chunkPending) this.chunkPending = {}
+    const cached = this.chunkCache[chunk.start]
+    if (cached) { done(cached); return }
+    const wait = this.chunkPending[chunk.start]
+    if (wait) { wait.push(done); return }
+    this.chunkPending[chunk.start] = [done]
+    const finish = (nodes, err) => {
+      const list = this.chunkPending[chunk.start] || []
+      delete this.chunkPending[chunk.start]
+      if (err || !nodes) {
+        for (let i = 0; i < list.length; i++) { try { list[i](null) } catch (e) {} }
+        return
+      }
+      this.chunkCache[chunk.start] = nodes
+      for (let i = 0; i < list.length; i++) { try { list[i](nodes) } catch (e) {} }
+    }
+    file.readText({
+      uri: chunk.file,
+      success: (data) => {
+        try {
+          const nodes = JSON.parse(data.text)
+          if (!nodes || nodes.length !== chunk.count) {
+            this.badge = '分块长度不符 ' + chunk.file
+            finish(null, true)
+            return
+          }
+          this.log('分块 OK ' + chunk.file + ' (' + nodes.length + ' 节点)')
+          finish(nodes)
+        } catch (e) {
+          this.fail('解析分块 ' + chunk.file, e)
+          finish(null, true)
+        }
+      },
+      fail: (d, code) => {
+        this.badge = '读不到分块 ' + chunk.file + ' (code ' + code + ')'
+        this.log('分块读取失败 ' + chunk.file + ' code=' + code)
+        finish(null, true)
+      }
+    })
+  },
+
+  trimCache(index) {
+    const cur = this.chunkOf(index)
+    if (!cur) return
+    const list = this.story.chunks
+    const pos = list.indexOf(cur)
+    const keep = {}
+    keep[cur.start] = 1
+    if (pos >= 0 && list[pos + 1]) keep[list[pos + 1].start] = 1
+    for (const k in this.chunkCache) if (!keep[k]) delete this.chunkCache[k]
+  },
+
+  prefetch(index) {
+    const cur = this.chunkOf(index)
+    if (!cur) return
+    const list = this.story.chunks
+    const pos = list.indexOf(cur)
+    const next = pos >= 0 ? list[pos + 1] : null
+    if (!next || this.chunkCache[next.start]) return
+    this.readChunk(next, () => {})
+  },
+
+  goto(index) {
+    try {
+      if (!this.story) { this.badge = '剧本未载入'; return }
+      if (!(index >= 0) || index >= this.story.nodeCount) {
+        this.badge = '节点越界 ' + index
+        this.finishAll()
+        return
+      }
+      this.pc = index
+      if (this.inChunk(index)) { this.step(); return }
+      const chunk = this.chunkOf(index)
+      if (!chunk) { this.badge = '找不到节点 ' + index + ' 所属分块'; return }
+      this.log('读取分块 ' + chunk.file + ' …')
+      this.readChunk(chunk, (nodes) => {
+        if (!nodes) return
+        this.chunkNodes = nodes
+        this.chunkStart = chunk.start
+        this.step()
+      })
+    } catch (e) {
+      this.fail('goto(' + index + ')', e)
+    }
+  },
+
+  // ---------------------------------------------------------------- 节点执行
+  step() {
+    try {
+      if (!this.story) return
+      let guard = 0
+      while (guard++ < 3000) {
+        if (this.pc >= this.story.nodeCount) { this.finishAll(); return }
+        if (!this.inChunk(this.pc)) { this.prefetch(this.pc); this.goto(this.pc); return }
+        const node = this.chunkNodes[this.pc - this.chunkStart]
+        if (!node) { this.badge = '节点为空 ' + this.pc; return }
+
+        // 上游 2.5.2 在这里做了「bg 不带 cs 就清立绘」的推断（假设 bg ≡ scene）。
+        // 本作不合用：剧本里有 15 处是 `show bg`（不是 scene），不该清立绘。
+        // 清立绘交给转换器——`scene` 会显式带上 cs:[]，`show` 不带。
+        if (node.bg !== undefined) this.applyBg(node.bg)
+        if (node.cs !== undefined) { this.csRaw = node.cs; this.renderSprites(node.cs) }
+        if (node.cg !== undefined) {
+          // CG 素材是 16:9 宽图（960×540），由 .cgclip + .cgwide 居中裁切铺满整屏
+          this.cgSrc = node.cg >= 0 ? (IMG[node.cg] || '') : ''
+          if (node.cg >= 0 && this.cgSrc) this.markSeen(node.cg)
+        }
+        if (node.tint !== undefined) this.tint = node.tint
+
+        if (node.t === 'c') {
+          this.updateHud(); this.prefetch(this.pc); this.trimCache(this.pc)
+          this.playCredit(node)
+          return
+        }
+        if (node.t === 's') {
+          this.updateHud(); this.prefetch(this.pc); this.trimCache(this.pc)
+          this.playSay(node)
+          return
+        }
+        if (node.t === 'o') {
+          this.updateHud(); this.prefetch(this.pc); this.trimCache(this.pc)
+          this.playChoice(node)
+          return
+        }
+        if (node.t === 'e') { this.updateHud(); this.playEnd(node); return }
+
+        if (node.t === 'f') {
+          this.flags[node.v] = (this.flags[node.v] || 0) + node.n
+          this.pc++
+        } else if (node.t === 'sf') {
+          this.flags[node.v] = node.n
+          if (node.v === 'unlock_all') this.unlockAllCg()
+          this.pc++
+        }
+        else if (node.t === 'j') { this.pc = node.j }
+        else if (node.t === 'cj') { this.pc = this.testCond(node) ? node.j : this.pc + 1 }
+        else this.pc++
+      }
+      this.badge = '节点执行超过上限，疑似死循环'
+    } catch (e) {
+      this.fail('step@' + this.pc, e)
+    }
+  },
+
+  testCond(node) {
+    const v = this.flags[node.v] || 0
+    const n = node.n
+    if (node.op === '>=') return v >= n
+    if (node.op === '<=') return v <= n
+    if (node.op === '>') return v > n
+    if (node.op === '<') return v < n
+    return v === n
+  },
+
+  applyBg(idx) {
+    this.bgSrc = idx >= 0 ? (IMG[idx] || '') : ''
+    this.showBlack = idx === -1
+    this.showWhite = idx === -2
+  },
+
+  // 立绘槽位：l/c/r = 人类（左/中/右，三张 432×514 半身图靠 left 偏移区分），
+  // b/d = 机器人（deep/v_deep，左下/右下），i/j = 通讯头像（右上/左上）。
+  // 同槽位后写的覆盖先写的（原作里同一位置叠两个立绘时也是后显示的盖住前一个）。
+  renderSprites(cs) {
+    let l = '', c = '', r = '', b = '', d = '', i = '', j = ''
+    for (let k = 0; k < cs.length; k++) {
+      const ch = cs[k]
+      const src = IMG[ch.i] || ''
+      if (ch.s === 'l' || ch.s === 'left') l = src
+      else if (ch.s === 'r' || ch.s === 'right') r = src
+      else if (ch.s === 'b') b = src
+      else if (ch.s === 'd') d = src
+      else if (ch.s === 'i') i = src
+      else if (ch.s === 'j') j = src
+      else c = src
+    }
+    this.spL = l; this.spC = c; this.spR = r
+    this.spB = b; this.spD = d; this.spI = i; this.spJ = j
+  },
+
+  // 全部 CG 解锁（真结局路线里原作调 unlock_all_cg()）
+  unlockAllCg() {
+    if (!this.cgIdxList) {
+      const list = []
+      for (let k = 0; k < IMG.length; k++) {
+        if (String(IMG[k]).indexOf('/img/cg/') >= 0) list.push(k)
+      }
+      this.cgIdxList = list
+    }
+    for (let k = 0; k < this.cgIdxList.length; k++) this.markSeen(this.cgIdxList[k])
+    this.flushSeen()
+  },
+
+  // ---------------------------------------------------------------- CG 解锁记录
+  markSeen(i) {
+    if (!this.seenIdx) { this.seenIdx = {}; this.seenList = [] }
+    if (this.seenIdx[i]) return
+    this.seenIdx[i] = 1
+    this.seenList.push(i)
+    if (this.seenTimer) clearTimeout(this.seenTimer)
+    this.seenTimer = setTimeout(() => { this.seenTimer = null; this.flushSeen() }, 500)
+  },
+
+  flushSeen() {
+    if (this.seenTimer) { clearTimeout(this.seenTimer); this.seenTimer = null }
+    if (this.seenList && this.seenList.length) saveSeen(this.seenList)
+  },
+
+  // ---------------------------------------------------------------- 特效与语音
+  applyFxSettings(s) {
+    const st = s || {}
+    this.fx.setEnabled('flash', st.fx !== false)
+    this.fx.setEnabled('shake', st.shake !== false)
+    this.voice.setEnabled(st.voice !== false)
+  },
+
+  // 节点上的 vo 字段即语音 id（/common/voice/<vo>.mp3）；没有 vo 就不念
+  voiceId(node) {
+    if (!node) return ''
+    return node.vo ? String(node.vo) : ''
+  },
+
+  // 节点上的 fx 字段：'flash' | { kind:'shake', axis, amplitude, frameMs } | 数组（同时开始）
+  playFx(fx) {
+    if (!fx) return
+    const items = Array.isArray(fx) ? fx : [fx]
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i]
+      if (!it) continue
+      const kind = typeof it === 'string' ? it : it.kind
+      if (!kind) continue
+      if (typeof it === 'string') this.fx.play(kind, { fast: !!this.settings.fast })
+      else this.fx.play(kind, Object.assign({}, it, { fast: !!this.settings.fast }))
+    }
+  },
+
+  // ---------------------------------------------------------------- 排版与分页
+  // 正文区宽 TEXT_BOX_W - TEXT_PAD、高 TEXT_BOX_H、从 TEXT_TOP 开始，行距 = 字号 + 4。
+  // 分页完全在运行时按当前字号现算，所以字号可以无级调节而不会折行。
+  layout() {
+    const size = (this.settings && this.settings.size) || 20
+    const lineH = size + 4
+    const cpl = Math.max(4, Math.floor((TEXT_BOX_W - TEXT_PAD) / size))
+    const lpp = Math.max(1, Math.min(MAX_LINES, Math.floor(TEXT_BOX_H / lineH)))
+    return { size: size, lineH: lineH, cpl: cpl, lpp: lpp }
+  },
+
+  applyLayout() {
+    const L = this.layout()
+    this.s0 = this.lineStyle(0, L)
+    this.s1 = this.lineStyle(1, L)
+    this.s2 = this.lineStyle(2, L)
+    this.s3 = this.lineStyle(3, L)
+    this.s4 = this.lineStyle(4, L)
+    this.s5 = this.lineStyle(5, L)
+    return L
+  },
+
+  lineStyle(i, L) {
+    return 'top: ' + (TEXT_TOP + i * L.lineH) + 'px; font-size: ' + L.size +
+      'px; line-height: ' + L.lineH + 'px;'
+  },
+
+  applyFont() {
+    this.applyLayout()
+    this.reflow()
+  },
+
+  // 字号变了就按新字号重排当前这一句，从该句第一页重新显示
+  reflow() {
+    if (!this.rawText) return
+    this.pages = this.paginate(this.rawText)
+    this.pageIdx = 0
+    this.pageText = (this.pages[0] || ['']).join('\n')
+    this.typingToken++
+    this.renderTyping(this.pageText.length)
+  },
+
+  // 把一句原始台词按当前排版切成 页 -> 行。
+  // 真正的算法在 common/reader.js 的 paginateText()，和关于页共用同一份。
+  paginate(text) {
+    const L = this.layout()
+    return paginateText(text, L.cpl, L.lpp)
+  },
+
+  // ---------------------------------------------------------------- 台词与打字机
+  // 尾声 · 制作人员名单：整屏图（staff 页 / 片尾 logo），按节点给的时长自动翻页，
+  // 轻触可提前翻下一张。显示时对白底板/正文/▼ 全关（模板里的 !credit 条件）。
+  playCredit(node) {
+    if (this.watch) { clearTimeout(this.watch); this.watch = null }
+    this.clearAuto()
+    this.clearCredit()
+    this.voice.stop('credit')
+    this.fx.stop()
+    this.badge = ''
+    this.choices = []
+    this.speaker = ''
+    this.rawText = ''
+    this.pageText = ''
+    this.pages = [['']]
+    this.pageIdx = 0
+    this.renderTyping(0)
+    this.creditSrc = node.img !== undefined ? (IMG[node.img] || '') : ''
+    this.credit = true
+    this.canTap = true
+    this.creditTimer = setTimeout(() => {
+      this.creditTimer = null
+      if (this.menu) { this.playCredit(node); return }
+      this.advance()
+    }, node.w || 5000)
+  },
+
+  playSay(node) {
+    if (this.watch) { clearTimeout(this.watch); this.watch = null }
+    this.clearCredit()
+    this.credit = false
+    this.badge = ''
+    this.choices = []
+    this.endText = ''
+    this.speaker = node.n || ''
+    this.rawText = node.x || ''
+    this.playFx(node.fx)
+    this.voice.play(this.voiceId(node), { fast: !!this.settings.fast })
+    // 快退用：每显示一句就记一份快照。整段包 try/catch ——
+    // 记录失败最多是退不回去，绝不能让剧情推进停住（黑屏过一次）。
+    try {
+      if (!this.hist) this.hist = []
+      const top = this.hist[this.hist.length - 1]
+      if (!top || top.pc !== this.pc) {
+        this.hist.push(this.collectSave())
+        if (this.hist.length > 60) this.hist.shift()
+      }
+    } catch (e) { /* 记不上就算了，不影响阅读 */ }
+    this.pages = this.paginate(this.rawText)
+    this.pageIdx = 0
+    this.playPage()
+  },
+
+  playPage() {
+    this.clearAuto()
+    this.pageText = (this.pages[this.pageIdx] || ['']).join('\n')
+    this.typing = 0
+    this.renderTyping(0)
+    // 快速播放时整句立即显示
+    const speed = this.settings.fast ? 0 : this.settings.speed
+    if (!speed) { this.finishTyping(); return }
+    this.typingToken++
+    this.typingAt = Date.now()
+    this.tickTyping(this.typingToken)
+  },
+
+  tickTyping(token) {
+    if (token !== this.typingToken) return
+    const speed = this.settings.fast ? 0 : this.settings.speed
+    if (!speed) { this.finishTyping(); return }
+    const full = this.pageText.length
+    const elapsed = Math.max(0, Date.now() - this.typingAt)
+    const n = Math.max(this.typing + 1, Math.floor(elapsed / speed) + 1)
+    if (n >= full) { this.typing = full; this.renderTyping(full); this.finishTyping(); return }
+    this.typing = n
+    this.renderTyping(n)
+    this.timer = setTimeout(() => this.tickTyping(token), 50)
+  },
+
+  renderTyping(n) {
+    const full = this.pageText || ''
+    const shown = n >= full.length ? full : full.slice(0, n)
+    const seg = shown.split('\n')
+    this.l0 = seg[0] || ''
+    this.l1 = seg[1] || ''
+    this.l2 = seg[2] || ''
+    this.l3 = seg[3] || ''
+    this.l4 = seg[4] || ''
+    this.l5 = seg[5] || ''
+    this.canTap = n >= full.length
+  },
+
+  finishTyping() {
+    this.typingToken++
+    if (this.timer) { clearTimeout(this.timer); this.timer = null }
+    this.typing = (this.pageText || '').length
+    this.renderTyping(this.typing)
+    this.scheduleAuto()
+  },
+
+  scheduleAuto() {
+    this.clearAuto()
+    if (this.choices.length || this.endText) return
+    // 快进：瞬间出字 + 220ms 连播；遇到选项/结局由上面两行自动停下。
+    // 走 advance() 而不是 onTap()，否则会被 400ms 的防抖锁吃掉（见 advance 的说明）。
+    if (this.settings.fast) {
+      this.autoTimer = setTimeout(() => { this.autoTimer = null; this.advance() }, 220)
+      return
+    }
+    if (!this.settings.autoMs) return
+    const wait = autoDelay(this.pageText, this.settings.autoMs)
+    const fire = () => {
+      if (!this.settings.autoMs || this.settings.fast) return
+      this.clearAuto()
+      this.autoTimer = setTimeout(() => { this.autoTimer = null; this.advance() }, wait)
+    }
+    // 自动播放：有语音时先等语音念完（看门狗兜底），再按文字长度停留
+    if (CFG.voice.autoWait && this.voice.isActive()) this.voice.waitForEnd(fire)
+    else fire()
+  },
+
+  clearAuto() {
+    if (this.autoTimer) { clearTimeout(this.autoTimer); this.autoTimer = null }
+  },
+  clearCredit() { if (this.creditTimer) { clearTimeout(this.creditTimer); this.creditTimer = null } },
+  clearTimers() {
+    if (this.timer) { clearTimeout(this.timer); this.timer = null }
+    if (this.saveTimer) { clearTimeout(this.saveTimer); this.saveTimer = null }
+    this.clearAuto()
+    this.clearCredit()
+    this.typingToken++
+  },
+
+  // ---------------------------------------------------------------- 屏幕常亮
+  // Vela 用 @system.brightness 的 setKeepScreenOn 来保持屏幕常亮。
+  // 必须在 manifest 的 features 里声明 system.brightness，否则调用会抛错。
+  // 包一层 try/catch：万一某些固件没这个接口，也只是不常亮，不能让阅读崩掉。
+  setKeepScreenOn(on) {
+    try {
+      brightness.setKeepScreenOn({ keepScreenOn: !!on })
+    } catch (e) {
+      this.log('设置屏幕常亮失败: ' + (e && e.message ? e.message : e))
+    }
+  },
+
+  applyScreenKeepOn() {
+    const s = this.settings || {}
+    this.setKeepScreenOn(!!s.keepOn)
+  },
+
+  // ---------------------------------------------------------------- 交互
+  // 物理点击：先过 400ms 防抖锁（避免一次触摸被识别成两下）
+  onTap() {
+    // 兜底：如果松手时只来了 click、没来 touchend，在这里把快进收掉。
+    // 必须在下面那个 lockTap 早退**之前**做 —— 否则迟到的 click 收不了尾。
+    this.onHoldEnd()
+    // ⚠️ 这道锁必须在「停止快退」**之前**：
+    // 菜单里按「快退」时，那次点击会冒泡到根节点触发本函数，
+    // 而 rewind() 已经调过 lock()（设了 lockTap）—— 先让它吞掉这次冒泡的点击，
+    // 否则快退刚起就被自己停掉（真机上就是这个现象：一点就提示「已停止快退」）。
+    if (this.lockTap && Date.now() - this.lockTap < 400) return
+    // 真正点在屏幕上（不是按钮冒泡上来的）：停连续快退，并且不翻页
+    if (this.rewindRepeat) {
+      this.stopRewindRepeat()
+      this.lockTap = Date.now()
+      prompt.showToast({ message: '已停止快退' })
+      return
+    }
+    this.advance()
+  },
+
+  // 真正的推进逻辑。**自动播放 / 快进也走这里，而不是 onTap()** ——
+  // toggleFast() / closeMenu() 都会先 lock() 一下，
+  // 而快进的定时器只有 220ms，走 onTap() 会被 400ms 的锁吃掉、而且不会重新排，
+  // 链条就断了。真机上表现为「开了快进还要再点一下屏幕才开始」。
+  advance() {
+    if (this.endText) { router.replace({ uri: 'pages/index' }); return }
+    if (this.menu || this.choices.length) return
+    this.clearAuto()
+    if (!this.canTap) { this.finishTyping(); return }
+    if (this.pageIdx < this.pages.length - 1) { this.pageIdx++; this.playPage(); return }
+    this.clearCredit()
+    this.credit = false
+    this.pc++
+    this.bumpAutoSave()
+    this.step()
+  },
+
+  lock() { this.lockTap = Date.now() },
+
+  toggleImmersive() {
+    if (this.menu || this.endText) return
+    // 长按干什么由设置决定（三选一）：
+    //   'hide' 隐藏/显示界面（老行为）
+    //   'fast' 切换快进 —— 阅读时随手长按比翻菜单方便
+    //   'off'  什么也不做（防误触）
+    const mode = this.longpressMode()
+    if (mode === 'off') return
+    // 'fast' 模式由 onHoldStart / onHoldEnd 处理（按住才快进、松手就停），
+    // 这里不能也切一次，否则长按会同时开快进又被这里顶掉。
+    if (mode === 'fast') return
+    this.lock()
+    this.uiHidden = !this.uiHidden
+    this.clearAuto()
+  },
+
+  // ---- 长按快进：**按住才快进，松手就停**
+  // Vela 的 onlongpress 只在识别时触发一次、没有松手事件，
+  // 所以按下时自己计时，松手/取消时收尾。
+  onHoldStart(e) {
+    // 顺手记下滑动起点：下滑开菜单、右滑快退都要自己算位移（见 onHoldEnd）
+    this.swipeY0 = readY(e)
+    this.swipeX0 = readX(e)
+    this.swipeT0 = Date.now()
+    if (this.menu || this.endText || this.choices.length) return
+    if (this.longpressMode() !== 'fast') return
+    if (this.holdTimer) { clearTimeout(this.holdTimer); this.holdTimer = null }
+    this.holdTimer = setTimeout(() => {
+      this.holdTimer = null
+      this.holdFast = true
+      this.lock()
+      this.setFast(true)
+      // 看门狗：touchcancel 也可能一起不来，兜一下
+      this.holdMax = setTimeout(() => {
+        this.holdMax = null
+        if (this.holdFast) this.onHoldEnd()
+      }, HOLD_MAX_MS)
+    }, HOLD_MS)
+  },
+
+  onHoldEnd(e) {
+    // 还没到长按时长就松手了：先看是不是一次下滑
+    if (this.holdTimer) { clearTimeout(this.holdTimer); this.holdTimer = null }
+    if (this.holdMax) { clearTimeout(this.holdMax); this.holdMax = null }
+    this.checkSwipeDown(e)
+    if (!this.holdFast) return
+    this.holdFast = false
+    this.setFast(false)
+  },
+
+  // 只改内存里的状态，**不写盘** —— fast 是临时状态（见 reader.js 的 saveSettings）
+  setFast(on) {
+    const s = Object.assign({}, this.settings)
+    s.fast = !!on
+    if (on) s.autoMs = 0          // 快进与自动播放互斥
+    this.settings = s
+    this.fastOn = !!s.fast
+    this.autoOn = s.autoMs > 0
+    if (on) this.scheduleAuto()
+    else this.clearAuto()
+  },
+
+  // 自己判滑动。比 onswipe 灵敏得多：只看位移和耗时，不看速度/加速度。
+  //   向下滑 -> 开菜单
+  //   向右滑 -> 快退（返回上一句）
+  checkSwipeDown(e) {
+    const y0 = this.swipeY0
+    const x0 = this.swipeX0
+    const t0 = this.swipeT0
+    this.swipeY0 = null
+    this.swipeX0 = null
+    this.swipeT0 = 0
+    if (!t0) return
+    if (Date.now() - t0 > SWIPE_MS) return
+    if (this.menu || this.endText) return
+
+    const y1 = readY(e)
+    const x1 = readX(e)
+    const dy = (y1 === null || y1 === undefined || y0 === null || y0 === undefined)
+      ? 0 : (y1 - y0)
+    const dx = (x1 === null || x1 === undefined || x0 === null || x0 === undefined)
+      ? 0 : (x1 - x0)
+
+    // 竖向优先：斜着滑的时候按下滑处理（下滑是打开菜单，更常用）
+    if (dy >= SWIPE_MIN && dy >= Math.abs(dx)) {
+      this.lockTap = Date.now()      // 吞掉紧随其后的 click，免得顺带翻一页
+      this.openMenu()
+      return
+    }
+    // 向右（x 变大）才算快退
+    if (dx >= SWIPE_MIN && dx > Math.abs(dy)) {
+      this.lockTap = Date.now()
+      this.rewindOnce()          // 右滑只退一句（连续退是菜单里那个按钮）
+    }
+  },
+
+  // 读设置里的长按行为，并兼容老存档（布尔 true/false）
+  longpressMode() {
+    const v = (this.settings || {}).longpress
+    if (v === true) return 'hide'
+    if (v === false) return 'off'
+    return (v === 'fast' || v === 'off') ? v : 'hide'
+  },
+
+  // 所有元素都挂了这个处理器。原来它什么都不做（只是吃掉手势、防止页面被滑走），
+  // 现在兼职「下滑打开菜单」—— 因为按钮隐藏了，而挂在根节点上的 onswipe
+  // 会被子元素吃掉（cg 页踩过这个），所以放在这里最稳。
+  blockSwipe(e) {
+    if (this.menu || this.endText) return
+    if (readDir(e) !== 'down') return
+    this.openMenu()
+  },
+
+  // ---- 快退：往回退一句 ----
+  // 复用存档那套快照（collectSave / applySave），所以角色、背景、CG、分支标志
+  // 都会一起回去 —— 退到选择支之前还能重新选，状态是自洽的。
+  // ---- 快退 ----
+  // 菜单里按一下：关掉菜单回到正文，然后**一直退**。
+  // 想停就在正文页点一下屏幕（见 onTap）。
+  rewind() {
+    this.lock()
+    this.menu = false
+    this.clearAuto()
+    this.voice.stop('rewind')
+    this.fx.stop()
+    this.stopRewindRepeat()
+    if (!this.rewindStep()) {
+      prompt.showToast({ message: '已经是最早的一句了' })
+      return
+    }
+    this.rewindRepeat = setInterval(() => {
+      if (!this.rewindStep()) {
+        this.stopRewindRepeat()
+        prompt.showToast({ message: '已经退到最早的一句了' })
+      }
+    }, 180)
+  },
+
+  // 退一句。返回 false 表示退不动了。不弹提示、不关菜单（连续退靠它）。
+  rewindStep() {
+    const h = this.hist || []
+    if (h.length < 2) return false
+    h.pop()                    // 丢掉当前这句
+    const prev = h.pop()       // 目标是上一句
+    h.push(prev)               // 它成为新的栈顶
+    this.applySave(prev)
+    return true
+  },
+
+  // 正文页右滑用：**只退一句**，不启动连续退。
+  // 如果正在连续退，先停下、交回手动控制。
+  rewindOnce() {
+    this.lock()
+    if (this.rewindRepeat) this.stopRewindRepeat()
+    if (!this.rewindStep()) prompt.showToast({ message: '已经是最早的一句了' })
+  },
+
+  stopRewindRepeat() {
+    if (this.rewindRepeat) {
+      clearInterval(this.rewindRepeat)
+      this.rewindRepeat = null
+    }
+  },
+
+  openMenu() {
+    this.lock()
+    this.menu = true
+    this.clearAuto()
+    this.clearCredit()
+    this.voice.stop('menu')
+    this.fx.stop()
+  },
+  closeMenu() {
+    this.lock(); this.menu = false
+    if (this.credit) {
+      // 名单自动翻页被菜单打断：关掉菜单后再给 1.2 秒
+      this.clearCredit()
+      this.creditTimer = setTimeout(() => { this.creditTimer = null; this.advance() }, 1200)
+    } else this.scheduleAuto()
+  },
+
+  toggleAuto() {
+    this.lock()
+    const s = Object.assign({}, this.settings)
+    // autoMs 为 0 表示自动播放关闭；打开时给一个默认停留
+    s.autoMs = s.autoMs > 0 ? 0 : AUTO_DEFAULT
+    if (s.autoMs > 0) s.fast = false   // 自动播放与快速播放互斥，避免两个定时器打架
+    this.settings = s
+    this.autoOn = s.autoMs > 0
+    this.fastOn = !!s.fast
+    saveSettings(s)
+    this.menu = false
+    this.scheduleAuto()
+  },
+
+  toggleFast() {
+    this.lock()
+    const s = Object.assign({}, this.settings)
+    s.fast = !s.fast
+    if (s.fast) { s.autoMs = 0; this.voice.stop('fast'); this.fx.stop() }
+    this.settings = s
+    this.autoOn = s.autoMs > 0
+    this.fastOn = !!s.fast
+    saveSettings(s)
+    this.menu = false
+    this.scheduleAuto()
+  },
+
+  nextChapter() {
+    this.lock()
+    this.menu = false
+    if (!this.story) return
+    // 跳过结局章；后日谈没通关也不给跳（否则等于剧透）
+    const list = this.story.chapters
+    let i = this.chapterIndex() + 1
+    while (i < list.length && (list[i].hide || (list[i].need && !this.cleared))) i++
+    const nx = list[i]
+    if (!nx) { prompt.showToast({ message: '已经是最后一章' }); this.scheduleAuto(); return }
+    this.goto(nx.start)
+  },
+
+  goSave() {
+    this.lock()
+    this.menu = false
+    storage.set({
+      key: 'pendingSave',
+      value: JSON.stringify(this.collectSave()),
+      success: () => router.push({ uri: 'pages/saves', params: { mode: 'save' } }),
+      fail: () => { this.badge = '无法准备存档' }
+    })
+  },
+  goLoad() { this.lock(); this.menu = false; this.flushSeen(); router.push({ uri: 'pages/saves', params: { mode: 'load' } }) },
+  goChapters() { this.lock(); this.menu = false; this.flushSeen(); router.push({ uri: 'pages/chapters' }) },
+  goCg() { this.lock(); this.menu = false; this.flushSeen(); router.push({ uri: 'pages/cg' }) },
+  goSettings() { this.lock(); this.menu = false; router.push({ uri: 'pages/settings' }) },
+  goHome() { this.lock(); this.flushAutoSave(); this.flushSeen(); router.replace({ uri: 'pages/index' }) },
+  quit() { this.lock(); this.flushAutoSave(); this.flushSeen(); this.$app.exit() },
+
+  // ---------------------------------------------------------------- 结局 / 分支
+  playEnd(node) {
+    this.clearTimers()
+    this.voice.stop('end')
+    this.fx.stop()
+    this.credit = false
+    if (this.watch) { clearTimeout(this.watch); this.watch = null }
+    this.badge = ''
+    this.choices = []
+    this.endText = node.x || '剧终'
+    // 只有走到真结局收尾节点（index.txt 的 trueEnd，画面是「海蓝星之梦 —— 完 ——」）才记通关；
+    // 坏结局 / 支线 NE 的收尾节点也是「—— 完 ——」，但下标不同，不能算通关
+    const te = this.story ? this.story.trueEnd : 0
+    if (te && this.pc === te) {
+      this.cleared = true
+      markCleared()
+    }
+    saveAutoSave(this.collectSave())
+  },
+
+  finishAll() { this.playEnd({ x: '—— 全剧终 ——' }) },
+
+  playChoice(node) {
+    this.clearAuto()
+    this.clearCredit()
+    this.voice.stop('choice')
+    this.fx.stop()
+    this.credit = false
+    if (this.watch) { clearTimeout(this.watch); this.watch = null }
+    this.badge = ''
+    this.l0 = ''; this.l1 = ''; this.l2 = ''; this.l3 = ''; this.l4 = ''; this.l5 = ''
+    this.speaker = ''
+    this.pageText = ''
+    this.rawText = ''
+    this.canTap = false
+    const out = []
+    const opts = node.o || []
+    for (let i = 0; i < opts.length; i++) {
+      const o = opts[i]
+      if (o.c && !this.testCond({ v: o.c[0], op: o.c[1], n: o.c[2] })) continue
+      out.push({ x: o.x, j: o.j })
+    }
+    this.choices = out
+  },
+
+  pickChoice(idx) {
+    this.lock()
+    const c = this.choices[idx]
+    if (!c) return
+    this.choices = []
+    this.pc = c.j
+    this.bumpAutoSave()
+    this.step()
+  },
+
+  // ---------------------------------------------------------------- 自动存档
+  bumpAutoSave() {
+    this.advanceCount++
+    if (this.advanceCount < 8) return
+    this.advanceCount = 0
+    if (this.saveTimer) clearTimeout(this.saveTimer)
+    this.saveTimer = setTimeout(() => { this.saveTimer = null; this.flushAutoSave() }, 400)
+  },
+
+  flushAutoSave() {
+    if (this.saveTimer) { clearTimeout(this.saveTimer); this.saveTimer = null }
+    if (!this.story || !this.pc) return
+    this.advanceCount = 0
+    saveAutoSave(this.collectSave())
+  }
+}
+</script>

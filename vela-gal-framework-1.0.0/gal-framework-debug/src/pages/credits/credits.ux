@@ -1,0 +1,107 @@
+<template>
+  <div class="page" onswipe="ban">
+    <div class="bgclip"><image class="bg" src="/common/home.png"></image></div>
+    <div class="shade"></div>
+
+    <text class="title">鸣谢</text>
+    <text class="sub">上下滑动查看 · 框架 / 工具 / 素材声明</text>
+    <div class="back" onclick="back" onswipe="ban"><text class="back-t">返回</text></div>
+
+    <list class="lst" bounces="true" onswipe="ban">
+      <list-item class="item" type="default" for="{{rows}}" tid="cr" onswipe="ban">
+        <div class="card">
+          <text class="{{$item.c}}">{{$item.t}}</text>
+        </div>
+      </list-item>
+    </list>
+  </div>
+</template>
+
+<style>
+  .page { width: 432px; height: 514px; background-color: #05070f; position: relative; overflow: hidden; }
+  .bgclip { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px; overflow: hidden; }
+  .bg { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px; object-fit: fill; }
+  .shade { position: absolute; top: 0px; left: 0px; width: 432px; height: 514px;
+           background-color: rgba(5, 7, 15, 0.86); }
+
+  .title { position: absolute; top: 12px; left: 60px; width: 220px; height: 30px;
+           font-size: 21px; color: #f2f6ff; font-weight: bold; lines: 1; }
+  .sub { position: absolute; top: 46px; left: 60px; width: 260px; height: 18px;
+         font-size: 12px; color: #8fa3c8; lines: 1; }
+  .back { position: absolute; top: 32px; left: 328px; width: 64px; height: 34px; border-radius: 17px;
+          background-color: rgba(255, 255, 255, 0.10); align-items: center; justify-content: center; }
+  .back-t { font-size: 16px; color: #f2f6ff; }
+
+  /* 鸣谢正文：可滚动列表，每行固定 26px；文本在 40..392 的安全区内 */
+  .lst { position: absolute; top: 78px; left: 0px; width: 432px; height: 424px; }
+  .item { width: 432px; height: 26px; }
+  .card { width: 432px; height: 26px; flex-direction: row; align-items: center;
+          padding-left: 40px; padding-right: 40px; }
+  .r-h { width: 352px; font-size: 15px; color: #ffb3cd; font-weight: bold; lines: 1; }
+  .r-p { width: 352px; font-size: 14px; color: #d9e2f5; lines: 1; }
+  .r-g { width: 352px; font-size: 8px; color: #05070f; }
+</style>
+
+<script>
+import router from '@system.router'
+import { wrapText } from '../../framework/index.js'
+
+// 每行字数：可用宽 352 / 字号 14 ≈ 25，取 24 留出标点余量
+const CPL = 24
+
+// 'h' 小节标题 / 'p' 正文（自动断行）/ 'g' 空行
+const CREDITS = [
+  ['h', '一、框架来源'],
+  ['p', 'vela-gal-framework 抽取自红米手表 6 移植过程中打磨的引擎能力，按「核心层零平台依赖 + Vela 适配层」重新划界：'],
+  ['p', '· 海蓝星之梦（blueplanet-watch6）：CG 16:9 查看器、放大 1.0×~3.0×、四向拖动、2 秒无触控隐藏 UI、圆角安全边距。'],
+  ['p', '· 冬日树（wintertree-watch6）：闪白 / 抖动特效事件、设置开关与快进跳过。'],
+  ['p', '· 小小的身影（tinyshadows-watch6）：语音播放、无语音句停上一句、自动播放等待与看门狗。'],
+  ['p', '· 上述移植均基于开源引擎 galgod-band 及其 432×514 版面适配。'],
+  ['g', ''],
+  ['h', '二、开源与工具'],
+  ['p', '· galgod-band：开源视觉小说引擎，MIT 协议（版权归原作者所有）；版面与工具经验来自其红米手表 6 移植工程 galgod-watch6。'],
+  ['p', '· Vela 快应用 / aiot-toolkit：应用运行时与构建工具。'],
+  ['p', '· Python Pillow：程序化绘制全部测试图片。'],
+  ['p', '· Microsoft Edge TTS：合成测试语音（小汐 zh-CN-XiaoyiNeural、云希 zh-CN-YunxiNeural）。'],
+  ['p', '· FFmpeg：把语音转码为单声道 22.05 kHz、24 kbps MP3。'],
+  ['g', ''],
+  ['h', '三、测试素材声明'],
+  ['p', '本调试应用不包含任何 galgame 素材：没有背景、CG、立绘、剧本，也没有角色语音。'],
+  ['p', '全部图片由 tools/gen_assets.py 程序化生成；语音由 tools/gen_voice.py 用 TTS 合成；文本全部是原创测试句。'],
+  ['p', '测试素材仅用于验证框架功能；如与他人作品相似，纯属巧合。'],
+  ['g', ''],
+  ['h', '四、许可与致谢'],
+  ['p', '框架代码基于 MIT 协议；调试应用仅作个人测试，不发布、不传播、不用于任何商业用途。'],
+  ['p', '感谢开源社区，以及真机测试中反馈圆角遮挡、CG 卡顿与语音问题的朋友们。'],
+  ['g', ''],
+  ['p', '框架版本 v1.0.0 · 调试应用 v1.0.0'],
+  ['g', ''],
+  ['g', '']
+]
+
+export default {
+  protected: {
+    rows: []
+  },
+
+  onInit() {
+    const rows = []
+    for (let i = 0; i < CREDITS.length; i++) {
+      const kind = CREDITS[i][0]
+      const text = CREDITS[i][1]
+      if (kind === 'g') {
+        rows.push({ t: '', c: 'r-g' })
+      } else if (kind === 'h') {
+        rows.push({ t: text, c: 'r-h' })
+      } else {
+        const lines = wrapText(text, CPL)
+        for (let k = 0; k < lines.length; k++) rows.push({ t: lines[k], c: 'r-p' })
+      }
+    }
+    this.rows = rows
+  },
+
+  ban() {},
+  back() { router.back() }
+}
+</script>

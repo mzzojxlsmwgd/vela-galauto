@@ -1,0 +1,13 @@
+# 构建产物与临时目录
+/build/
+/dist/
+.temp_*/
+*.rpk
+
+# 依赖（本机通过软链指向 ../galgod-watch6/node_modules）
+/node_modules
+
+# 系统与编辑器
+Thumbs.db
+.DS_Store
+*.log
