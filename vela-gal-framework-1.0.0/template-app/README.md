@@ -21,6 +21,7 @@ npm run sync            # 把 ../vela-gal-framework/src 同步到 src/framework/
 python tools/gen_assets.py    # 9 张占位 PNG + 示例剧本（12 节点 / 1 分块）
 python tools/gen_voice.py     # 5 条示例 MP3（edge-tts + ffmpeg）
 npm run layout          # 版面自检（r=96 圆角 / 越界 / 禁用写法）
+python tools/check_story.py   # 剧本自检（分块 / 下标 / 跳转 / 章节 / 台词 / 素材 / 说话人 / 语音）
 npm run build           # 同步 → preflight → 清 build/dist → aiot → rpk 核对
 # → dist/com.gal.template.debug.1.0.0.rpk
 ```
@@ -30,8 +31,11 @@ npm run build           # 同步 → preflight → 清 build/dist → aiot → r
 ```bash
 python tools/import_pack.py --pack D:/packs/my_game --dry-run   # 只校验
 python tools/import_pack.py --pack D:/packs/my_game             # 裁图 / 转码语音 / 生成分块剧本
+python tools/check_story.py                                    # 导入后必跑：错误必须为 0，警告逐条看
 npm run layout && npm run build
 ```
+
+`npm run check` = `sync:check` + `check:story` + `layout` + `build`，一条命令走完全部校验。
 
 `tools/import_pack.py` 的 `meta.json` 字段、节点字段、尺寸规格与校验规则见 `../vela-gal-framework/docs/IMPORT.md`；构建细节与常见问题见 `BUILD.md`，踩坑清单见 `PITFALLS.md`。
 
@@ -66,6 +70,7 @@ template-app/
     ├── gen_assets.py         占位图片 + 示例剧本生成（Pillow）
     ├── gen_voice.py          示例语音合成（edge-tts + ffmpeg）
     ├── export_lines.js       从 story/ 导出需要配音的台词
+    ├── check_story.py        剧本自检（纯标准库：分块 / 下标 / 跳转 / 章节 / 台词 / 素材 / 说话人 / 语音）
     ├── check_layout_w6.py    版面自检（r=96）
     └── uxcss.py              版面检查器的 .ux 样式解析
 ```

@@ -9,11 +9,12 @@
     "assets": "python tools/gen_assets.py",
     "voice": "python tools/gen_voice.py",
     "import": "python tools/import_pack.py",
+    "check:story": "python tools/check_story.py",
     "layout": "python tools/check_layout_w6.py",
     "build": "node tools/build.js",
     "release": "node tools/build.js release",
     "start": "aiot start",
-    "check": "npm run sync:check && npm run layout && npm run build"
+    "check": "npm run sync:check && npm run check:story && npm run layout && npm run build"
   },
   "devDependencies": {
     "aiot-toolkit": "2.0.5",

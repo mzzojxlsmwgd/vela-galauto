@@ -88,6 +88,7 @@ npm install
 node tools/sync-framework.js --check     # 14 个模块一致
 python tools/gen_assets.py               # ✔ 占位图片完成：9 张 PNG，共 29.9 KB；✔ 示例剧本完成：12 个节点，1 个分块
 python tools/gen_voice.py                # ✔ 语音完成：5 条（v0..v4），共 38.3 KB
+python tools/check_story.py              # 剧本检查：错误 0，警告 0，✔ 通过
 python tools/check_layout_w6.py          # 7 页：致命/高 0，圆角警告 0
 npm run build
 cd ..
@@ -96,6 +97,15 @@ cd ..
 **期望输出**：
 
 ```
+# check_story.py
+剧本：Gal 模板
+节点：12（e=2 j=2 o=1 s=7）  分块：1  入口：0  真结局：10
+章节：2 ['序章', '终章']
+图片：5（bg=2 cg=2 sp=1）  立绘使用：1/1  语音节点：5
+说话人：2 种，带名台词 6/7（86%）  旁白×4、主角×2
+合计：错误 0，警告 0
+✔ 通过：剧本结构、跳转、章节、素材下标检查通过
+# build
 ▶ 产物: dist\com.gal.template.debug.1.0.0.rpk
   体积: 0.13 MB
   条目: 47  PNG: 9  MP3: 5  页面: 7  BG: 2  立绘: 1  CG: 2
@@ -104,7 +114,7 @@ cd ..
 ✔ 完成
 ```
 
-> 也可以直接 `npm run check`（sync:check + layout + build）。
+> 也可以直接 `npm run check`（sync:check + check:story + layout + build）。
 > 示例剧本：`0` 旁白 → `1` 旁白 + 闪白 → `2` 主角 + 抖动 + 语音 → `3` 主角 + CG → `4` 旁白切背景 → `5` 选项（好结局 / 坏结局）→ `6/8` 结局句 → `10/11` 两个 `e` 节点（`trueEnd=10`）。
 
 ---
@@ -193,6 +203,7 @@ cd -
 cd template-app
 python tools/import_pack.py --pack /c/tmp/pack_test --dry-run
 python tools/import_pack.py --pack /c/tmp/pack_test
+python tools/check_story.py
 python tools/check_layout_w6.py
 npm run build
 cd ..
@@ -208,6 +219,7 @@ cd ..
 # 正式导入
 ✔ 导入完成：10 个节点 / 1 个分块，18 个素材（PNG/MP3），共 0.09 MB
   下一步: npm run layout && npm run build
+# check_story.py：节点 10（e=1 j=2 o=1 s=6）… 合计：错误 0，警告 0 / ✔ 通过
 # layout：7 页，致命/高 0，圆角警告 0
 # build
   条目: 51  PNG: 12  MP3: 6  页面: 7  BG: 2  立绘: 2  CG: 2
@@ -313,6 +325,8 @@ print('png', a==b'PNGDATA'*100, 'ogg', b==b'OGGDATA'*50, 'txt', c==b'hello')
 | 8 | rpk 解包 | `共 39 个条目`，`cat` 能读到 `createFxController` |
 | 9 | RPA 解包 | 自定义魔数与 RPA-2.0 均能 list / verify / extract，字节一致 |
 | 10 | 版面检查 | 所有页面 `致命/高 0，圆角警告 0`（模板 7 页、调试台 7 页） |
+| 11 | 剧本检查（占位 / 导入） | `check_story.py` 两次都 `错误 0，警告 0`、`✔ 通过` |
+| 12 | 真机未验证边界 | 最终汇报里明确列出 PITFALLS #43 的未验证项 |
 
 ---
 
@@ -328,3 +342,50 @@ print('png', a==b'PNGDATA'*100, 'ogg', b==b'OGGDATA'*50, 'txt', c==b'hello')
 8. 发行包里**不得**出现任何 PNG / JPG / MP3 / OGG / WAV / RPK；素材只能由 `gen_assets.py`、`gen_voice.py` 生成或由用户提供的内容包导入。
 9. 导入的素材版权归原作者；不要随包分发、不要上传。
 10. 真机行为（音频回调、白幕 opacity、逐帧位移手感、空闲隐藏、圆角实机效果）**未实测**，对外表述时保持诚实，列在「待真机验证」里（见 PITFALLS #43）。
+11. 每次导入内容包（或换剧本）后**必须**跑 `python tools/check_story.py`，要求 `错误 0`；占位示例与合成示例包应为 `错误 0，警告 0`。错误非 0 不许构建发布。
+12. 自己写外部引擎转换器（宴 / Utage、Ren'Py、KiriKiri 等）时，**不要**把资源拍平成字符串流再靠固定窗口猜字段边界；跳转标签未解析必须抛错，**禁止** `labels.get(lab, end_key)` 这类默认落到结局的写法。
+13. 章节必须来自原作真实标签 / 章节表；**禁止**按节点数均分、**禁止**拿背景图名当章节标题（见 PITFALLS #54）。
+14. 说话人优先取结构化字段或语音文件名真值；角色别名（如 `ねり` / `ネリ`）必须归一化；`CharacterOff` 等退场命令必须清空立绘槽位（见 PITFALLS #50–#52）。
+15. 标题图、logo、`about` 文案生成后要肉眼看一遍：文字不超画布、`ABOUT_SUB` 版本号与 `manifest.versionName` 一致、模板通用文案要改成作品文案（见 PITFALLS #55）。
+
+---
+
+## 9. 移植现成作品（宴 / Utage、Ren'Py、KiriKiri 等）的额外规则
+
+做「把一部现成作品搬上手表」这类任务时，除上面的复现清单外，再按本节执行；完整案例见 `PITFALLS.md` 第 49–57 条。
+
+**1. 先确认数据源的结构，再写转换器**
+- 不要一上来就 `walk_strings()` 拍平字符串流。优先解析引擎自己的结构化数据：
+  - 宴（Utage）：Unity 序列化对象里的 `AdvCommand` 记录，每条命令的字段（角色名 / 表情 / 文本 / 语音 / 窗口类型 / 标签）边界是确定的；
+  - Ren'Py：`.rpyc` 反编译后的语句树；KiriKiri：`.ks` 脚本；
+  - 只有实在拿不到结构时，才退回到「字符串流 + 规则」的启发式，并且**必须**用下面的真值校验兜底。
+- 转换器输出内容包前，先打印 `assets_manifest.json`（标签表、跳转表、选项表、说话人统计），对照原作文本抽查。
+
+**2. 跳转 / 标签 / 章节**
+- 标签定义与引用成对出现：每个 `Jump` 的目标标签都必须能在 `labels` 里找到；**找不到就抛错退出**，不要默认指向最后一个节点。
+- 标签前可能有 `//` 注释、标签后可能紧跟 `Jump`（标签 = 跳到别处）；这两种都要处理（PITFALLS #49）。
+- 章节用原作的真实标签 / 章节表（如 `*01`…`*17`），不要均分节点，不要用背景名当标题（PITFALLS #54）。
+
+**3. 说话人 / 表情 / 语音 / 立绘**
+- 说话人：有语音的句子直接用语音文件名（`01_noir/…`、`02_karuha/…`）做真值；无语音时只认 `[角色名, <Off>, 日文]` 或 `[角色名, 日文]`，其余按旁白（PITFALLS #50）。
+- 角色别名归一化：`ねり` / `ねり大` → `ネリ`，`？？？` / `猫村さん` / `看護師` 这类 mob 名单独建表；查立绘表前统一归一化（PITFALLS #51）。
+- `CharacterOff`（清空全部角色）与 `[角色, <Off>]`（清单个角色）都要处理；`<Character=…大>` 之类的大立绘变体要么映射、要么明确不支持（PITFALLS #52）。
+- 缺译文（下一个 token 是命令名 / 角色名 / `*标签`）时跳过该条并记日志，不要生成垃圾台词（PITFALLS #53）。
+- 语音：`--with-voice` 要么全量按章接入并检查文件存在，要么在 README / 关于页明确写「无语音」，不要让设置里的开关空转（PITFALLS #56）。
+
+**4. 导入后验收（缺一不可）**
+```bash
+cd template-app
+python tools/import_pack.py --pack <你的包> --dry-run
+python tools/import_pack.py --pack <你的包>
+python tools/check_story.py          # 错误必须 0；下面 5 类警告必须为 0
+python tools/check_layout_w6.py
+npm run build
+```
+`check_story.py` 必须为 0 的 5 类警告：长距离跳结局、章节近似等距 / 标题像背景名、带名台词 < 35%、整组立绘未使用、立绘长期不清空。
+另外**人工抽查**：开头 5 句、每个选项的两三条分支、结局前 10 句，对照原剧本确认说话人、表情、CG、语音都对得上；标题页截图看一眼 logo 有没有被裁。
+
+**5. 汇报时要说清楚**
+- 剧本检查输出（节点 / 分块 / 章节 / 带名台词比例 / 立绘使用）；
+- 哪些能力没接（语音、大立绘、视频过场等）；
+- 哪些只是静态校验通过、真机还没验证（PITFALLS #43）。

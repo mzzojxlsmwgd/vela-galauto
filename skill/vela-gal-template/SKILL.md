@@ -68,6 +68,7 @@ $PY tools/gen_voice.py      # 5 MP3（v0..v4，TTS）
 ```bash
 $PY tools/import_pack.py --pack D:/packs/my_game --dry-run   # 只校验
 $PY tools/import_pack.py --pack D:/packs/my_game             # 裁图 / 转码 / 编译分块剧本
+$PY tools/check_story.py                                     # 导入后必跑：错误 0
 ```
 
 `meta.json` 关键字段（完整说明见 `vela-gal-framework/docs/IMPORT.md`）：
@@ -96,7 +97,7 @@ $PY tools/import_pack.py --pack D:/packs/my_game             # 裁图 / 转码 /
 - `img/bg/*.png` 432×514、`img/sp/*.png` 432×514 RGBA、`img/cg/*.png` 960×540、`img/t/*.png` 120×68
 - `home.png` 432×617、`logo.png` 360×180、`icon.png` 192×192、`voice/*.mp3`（22.05 kHz 单声道 24 kbps）
 
-导入后自检：`cat src/common/story/index.txt`、`cat src/common/story/chunk-000.txt`（选项 `j` / 跳转 `j` 必须指向真实节点下标，不能指向自己）。
+导入后自检：`$PY tools/check_story.py`（**错误必须为 0**；占位示例与合成内容包应为 `合计：错误 0，警告 0 ✔ 通过`），再 `cat src/common/story/index.txt`、`cat src/common/story/chunk-000.txt`（选项 `j` / 跳转 `j` 必须指向真实节点下标，不能指向自己，也不能默认落到结局）。检查项说明见 `vela-gal-framework/docs/IMPORT.md` §10。
 
 ## 三、剧本格式（分块节点流）
 
@@ -130,14 +131,16 @@ $PY tools/import_pack.py --pack D:/packs/my_game             # 裁图 / 转码 /
 ## 五、校验与构建
 
 ```bash
+$PY tools/check_story.py        # 必须：错误 0；占位/合成包警告 0（警告逐条看，别当噪音）
 $PY tools/check_layout_w6.py    # 必须：致命/高 0，圆角警告 0（7 页）
 rm -rf build dist && node tools/build.js
 # 验收：dist/<package>.debug.<version>.rpk；打印 体积/条目/PNG/MP3/页面: 7/BG/立绘/CG/剧本块；框架标记在包内；✔ 完成
+# 或一条命令：npm run check（sync:check + check:story + layout + build）
 ```
 
 占位版基线：0.13 MB / 47 条目（9 PNG、5 MP3、7 页面、1 剧本块）。导入示例内容包后：0.15 MB / 51 条目（12 PNG、6 MP3、7 页面）。
 
-## 六、踩坑速查（完整 48 条见 `vela-gal-framework/docs/PITFALLS.md`）
+## 六、踩坑速查（完整 57 条见 `vela-gal-framework/docs/PITFALLS.md`；第 49–57 条专讲移植现成作品）
 
 1. **不要**给 `package.json` 加 `"type": "module"`（`tools/*.js` 是 CommonJS）。
 2. 构建前**必须**清 `build` / `dist`；aiot 的 `Migrate temporary project EPERM` 重跑即可。
@@ -151,12 +154,16 @@ rm -rf build dist && node tools/build.js
 10. 框架模块被 webpack 内联，rpk 里没有独立 `framework/*.js` 是正常的；构建用页面 JS 里的标记核对（`game.js` 的 `createFxController / createVoiceController`，`settings.js` 的 `normalizeSettings`）。
 11. 真机行为（`@system.audio`、白幕 opacity、逐帧位移、CG 拖动、空闲隐藏、圆角）**未实测**，对外要诚实说明。
 12. 导入素材版权归原作者；示例素材必须程序化生成 / TTS 自拟文案；发行包不得含 PNG/MP3/RPK，也不得包含任何第三方作品的素材、剧本、角色名或美术 / 音频资源。
+13. **移植现成作品（宴 / Utage、Ren'Py、KiriKiri 等）先读 `AI_REPRODUCE.md` §9 与 `PITFALLS.md` #49–#57**：优先结构化解析（宴的 `AdvCommand`），不要 `walk_strings()` 拍平后猜字段边界；每个 `Jump` / 选项目标标签找不到就抛错，禁止默认落到结局；标签前的 `//` 注释与标签后紧跟的 `Jump` 都要处理；章节用真实标签，禁止均分节点、禁止用背景名当标题；说话人以语音文件名为真值（`01_xxx` → 角色表），别名归一化（`ねり` → `ネリ`），处理 `CharacterOff` / `[角色, <Off>]`，缺译文跳过不要造垃圾台词；语音要么全量接入并核对文件，要么明说无语音；标题图 / `logo.png`（文字别触边）/ `home.png` / 关于页版本号都要肉眼检查。
+14. `check_story.py` 的 5 类警告在移植现成作品时必须为 0：长距离跳结局、章节近似等距 / 标题像背景名、带名台词 < 35%、整组立绘未使用、立绘长期不清空。别只看「构建成功」，构建成功但玩起来全坏正是典型翻车方式。
+15. 交付时如实说明「没接的能力」（语音、大立绘、视频过场等）与「只做了静态校验、真机未验证」。
 
 ## 七、交付前检查
 
-- [ ] `check_layout_w6.py` 7 页 `致命/高 0，圆角警告 0`
+- [ ] `check_story.py` 错误 0（占位/合成包警告 0；移植包 5 类警告 0），`check_layout_w6.py` 7 页 `致命/高 0，圆角警告 0`
 - [ ] `node tools/build.js` → `✔ 完成`，页面 7、剧本块 ≥1、框架标记在包内
 - [ ] 若走内容包：`index.txt` 的 `entry / trueEnd / chapters.start` 与 `chunk` 实际下标一致，无自环 `j`
+- [ ] 移植现成作品：人工抽查开头 5 句、每个选项的两三条分支、结局前 10 句；标题页截图看 logo
 - [ ] `credits.js` 版本行与 `manifest.versionName` 一致
 - [ ] 没有改动模板原版页面布局 / 文案（除非用户明确要求）
 - [ ] 发行目录零二进制素材；`MANIFEST.sha256` 用 `sha256sum -c` 全过

@@ -18,7 +18,7 @@
     ├── vela-gal-framework/                   ① 框架本体：src/ + test/（46 项 node --test）+ tools/ + docs/
     │   └── docs/                             AI_REPRODUCE · BUILD · UNPACK · IMPORT · PITFALLS · API
     ├── gal-framework-debug/                  ② 调试快应用（7 页，逐项验证框架能力）
-    └── template-app/                         ③ 通用 gal 模板（7 页通用界面 + 闪白/抖动/语音 + import_pack.py）
+    └── template-app/                         ③ 通用 gal 模板（7 页通用界面 + 闪白/抖动/语音 + import_pack.py + check_story.py）
 ```
 
 ## 快速开始
@@ -34,12 +34,14 @@ cd vela-gal-framework && node --test test/*.test.js && cd ..
 cd template-app
 npm install
 python tools/gen_assets.py && python tools/gen_voice.py
+python tools/check_story.py           # 剧本自检：期望「合计：错误 0，警告 0 ✔ 通过」
 python tools/check_layout_w6.py       # 7 页：致命/高 0，圆角警告 0
 npm run build                         # → dist/com.gal.template.debug.1.0.0.rpk（0.13 MB / 47 条目）
 cd ..
 
-# ③ 或导入自己的内容包（详见 vela-gal-framework/docs/IMPORT.md）
+# ③ 或导入自己的内容包（详见 vela-gal-framework/docs/IMPORT.md 与 §10 导入后自检）
 # cd template-app && python tools/import_pack.py --pack D:/packs/my_game
+# python tools/check_story.py && npm run layout && npm run build
 ```
 
 ## 让另一个 AI 复现
@@ -51,6 +53,7 @@ cd ..
 | 框架单测 | 46 tests / 46 pass / 0 fail |
 | 模板占位版构建 | 0.13 MB，47 条目（9 PNG / 5 MP3 / 7 页面 / 1 剧本块），`✔ 完成` |
 | 模板导入示例内容包 | 10 节点 / 1 分块、18 素材 0.09 MB；构建 0.15 MB / 51 条目（12 PNG / 6 MP3 / 7 页面） |
+| 剧本自检 `check_story.py` | 占位版与合成内容包均为 `合计：错误 0，警告 0 ✔ 通过`；移植现成作品时「长距离跳结局 / 章节近似等距 / 标题像背景名 / 带名台词 < 35% / 整组立绘未使用 / 立绘长期不清空」必须为 0 |
 | 版面检查 | 所有页面 `致命/高 0，圆角警告 0` |
 | 发行包零素材 | `vela-gal-framework-1.0.0/` 下 `find` 不到任何 png/jpg/mp3/ogg/wav/rpk |
 
@@ -63,9 +66,9 @@ cd ..
 | [vela-gal-framework-1.0.0/README.md](vela-gal-framework-1.0.0/README.md) | 发行包总入口 |
 | [docs/AI_REPRODUCE.md](vela-gal-framework-1.0.0/vela-gal-framework/docs/AI_REPRODUCE.md) | 给 AI 的可执行复现清单（逐步命令 + 期望输出 + 验收表 + 硬约束） |
 | [docs/BUILD.md](vela-gal-framework-1.0.0/vela-gal-framework/docs/BUILD.md) | 如何编译：环境、顺序、`build.js` 做了什么、版面检查、安装到手表 |
-| [docs/IMPORT.md](vela-gal-framework-1.0.0/vela-gal-framework/docs/IMPORT.md) | 内容包 `meta.json` / 节点 / 特效 / 图片语音规格 / 校验 / 分块剧本编译 |
+| [docs/IMPORT.md](vela-gal-framework-1.0.0/vela-gal-framework/docs/IMPORT.md) | 内容包 `meta.json` / 节点 / 特效 / 图片语音规格 / 校验 / 分块剧本编译 / 导入后自检 `check_story.py`（§10） |
 | [docs/UNPACK.md](vela-gal-framework-1.0.0/vela-gal-framework/docs/UNPACK.md) | 如何解包：rpk / RPA / rpyc / xp3 |
-| [docs/PITFALLS.md](vela-gal-framework-1.0.0/vela-gal-framework/docs/PITFALLS.md) | 48 个踩过的坑与解决 |
+| [docs/PITFALLS.md](vela-gal-framework-1.0.0/vela-gal-framework/docs/PITFALLS.md) | 57 个踩过的坑与解决（§7 #49–#57 专讲移植现成作品：转换器、标签跳转、说话人、立绘、章节、标题图、语音） |
 | [docs/API.md](vela-gal-framework-1.0.0/vela-gal-framework/docs/API.md) | 逐模块接口 |
 | [skill/vela-gal-template/SKILL.md](skill/vela-gal-template/SKILL.md) | 用模板新建一部 gal 的 Skill（可放到 `~/.workbuddy-ai/skills/vela-gal-template/SKILL.md`） |
 

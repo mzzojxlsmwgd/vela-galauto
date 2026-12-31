@@ -55,6 +55,7 @@ cd template-app
 npm install
 python tools/gen_assets.py && python tools/gen_voice.py     # 占位示例（9 PNG + 12 节点示例剧本 + 5 MP3）
 # python tools/import_pack.py --pack D:/packs/my_game       # 或导入内容包
+python tools/check_story.py      # 剧本自检：错误 0、警告 0（导入后必跑）
 python tools/check_layout_w6.py
 npm run build            # → dist/com.gal.template.debug.1.0.0.rpk（约 0.13 MB）
 cd ..
@@ -73,9 +74,9 @@ cd ..
 | [API.md](vela-gal-framework/docs/API.md) | 逐模块接口：配置、文本、设置、存储、特效、回退、语音、CG 视口、空闲计时 |
 | [BUILD.md](vela-gal-framework/docs/BUILD.md) | **如何编译**：环境要求、编译顺序、`build.js` 做了什么、版面检查、安装到手表、常见构建问题 |
 | [UNPACK.md](vela-gal-framework/docs/UNPACK.md) | **如何解包**：rpk / Ren'Py `.rpa`（2.0 / 3.0 / 3.2 / 自定义魔数）/ `.rpyc` / KiriKiri `.xp3`，以及解包后怎么归类 |
-| [IMPORT.md](vela-gal-framework/docs/IMPORT.md) | **如何导入解包后的内容**：内容包 `meta.json` 字段、节点字段、特效、图片 / 语音规格、校验规则、分块剧本编译与手改 `story/*.txt` |
-| [PITFALLS.md](vela-gal-framework/docs/PITFALLS.md) | **踩过的 48 个坑与解决**：Vela 运行时 / 框架行为 / 构建 / 素材 / 解包 / 发布 |
-| [AI_REPRODUCE.md](vela-gal-framework/docs/AI_REPRODUCE.md) | **给其他 AI 的可执行复现清单**：逐步命令 + 每步期望输出 + 验收表 + 硬约束 |
+| [IMPORT.md](vela-gal-framework/docs/IMPORT.md) | **如何导入解包后的内容**：内容包 `meta.json` 字段、节点字段、特效、图片 / 语音规格、校验规则、分块剧本编译、导入后自检 `check_story.py`（§10） |
+| [PITFALLS.md](vela-gal-framework/docs/PITFALLS.md) | **踩过的 57 个坑与解决**：Vela 运行时 / 框架行为 / 构建 / 素材 / 解包 / 发布 / 移植现成作品（§7，#49–#57） |
+| [AI_REPRODUCE.md](vela-gal-framework/docs/AI_REPRODUCE.md) | **给其他 AI 的可执行复现清单**：逐步命令 + 每步期望输出 + 验收表 + 硬约束 + 移植现成作品的额外规则（§9） |
 | [vela-gal-framework/README.md](vela-gal-framework/README.md) | 框架定位、边界、快速上手、配置项速查、Vela 页面约定、测试说明 |
 
 ---
@@ -84,7 +85,7 @@ cd ..
 
 **只想用框架**：读 `vela-gal-framework/README.md` → `node tools/install.js ../your-app` → 页面里 `import { ... } from '../../framework/index.js'`。
 
-**想把一部 gal 搬上手表**：`UNPACK.md` 解包自己的素材（RPA → 图 / 语音 / rpyc 反编译）→ 整理成内容包 → `template-app` 里 `python tools/import_pack.py --pack <目录>` → `npm run layout && npm run build`。
+**想把一部 gal 搬上手表**：`UNPACK.md` 解包自己的素材（RPA → 图 / 语音 / rpyc 反编译）→ 整理成内容包 → `template-app` 里 `python tools/import_pack.py --pack <目录>` → `python tools/check_story.py`（错误 0、警告 0）→ `npm run layout && npm run build`；移植宴 / Ren'Py / KiriKiri 现成作品前先读 `AI_REPRODUCE.md` §9 与 `PITFALLS.md` #49–#57。
 
 **想让另一个 AI 复现**：直接把它丢进 `AI_REPRODUCE.md`，按第 0–7 节逐条跑，第 7 节是机器可判定的验收表，第 8 节是「违反会直接坏」的硬约束。
 
@@ -123,6 +124,7 @@ cd ..
 - 框架单元测试 46 项全过；三个工程的版面检查 `致命/高 0，圆角警告 0`。
 - 调试台从「无素材」状态经 `gen_assets.py` + `gen_voice.py` 构建出 0.39 MB rpk（56 条目 = 39 文件 + 17 目录项：21 PNG / 5 MP3 / 7 页面），框架标记在页面 bundle 内。
 - 模板工程从「无素材」状态经占位脚本构建出 0.13 MB rpk（47 条目：9 PNG / 5 MP3 / 7 页面 / 1 剧本块）；导入一个合成内容包（2 背景 / 1 立绘 2 表情 / 2 CG / 6 条多格式语音 / 9 节点）后构建出 0.15 MB rpk（51 条目：12 PNG / 6 MP3 / 7 页面）。
+- 剧本自检 `check_story.py`：占位示例与合成内容包均为 `合计：错误 0，警告 0 ✔ 通过`；对一份已知有缺陷的移植包报出 1 个错误（垃圾台词）与 12 条警告（跳转落到结局、章节均分、立绘未使用、带名台词比例过低等）。
 - 解包工具：`rpk_unpack.py` 对本包 rpk 实测；`rpa_unpack.py` 对自建合成归档（自定义魔数 `ZiX-12A` 与 RPA-2.0）实测字节一致；`xp3.py` 与 `unrpyc` 需真实归档，发行包不带样本。
 
 **未验证**：所有真机行为（`@system.audio` 播放 24 kbps MP3 与 `onended`、白幕 `opacity`、逐帧位移手感、CG 拖动缩放、空闲隐藏、圆角实机效果、设置生效时机）。首次部署请按 `PITFALLS.md` 第 43 条逐项确认。
